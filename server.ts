@@ -13,11 +13,12 @@ const FREE_GEMINI_MODEL = 'gemini-4-hydrogen';
 
 const ASSETS_IMAGES_DIR = path.resolve(__dirname, 'src', 'assets', 'images');
 
-function getAiClient(): GoogleGenAI {
-  const apiKey = process.env.GEMINI_API_KEY?.trim();
+function getAiClient(req?: Request): GoogleGenAI {
+  const headerKey = req ? String(req.headers?.['x-gemini-api-key'] ?? '').trim() : '';
+  const apiKey = headerKey || process.env.GEMINI_API_KEY?.trim();
   if (!apiKey) {
     const err = new Error(
-      "Clé API Gemini non configurée sur le serveur. Ajoutez votre clé gratuite dans Settings > Secrets."
+      "Aucune clé Gemini : saisissez votre clé gratuite (Google AI Studio) dans le cadre « Clé Gemini » en haut de l'atelier."
     ) as Error & { status?: number };
     err.status = 503;
     throw err;
@@ -162,7 +163,7 @@ async function createServer() {
   app.get('/api/health', (_req: Request, res: Response) => {
     res.json({
       ok: true,
-      hasApiKey: Boolean(process.env.GEMINI_API_KEY?.trim()),
+      hasApiKey: Boolean(process.env.GEMINI_API_KEY?.trim() || _req.headers['x-gemini-api-key']),
       model: FREE_GEMINI_MODEL,
       freeTierCompatible: true,
     });
@@ -188,7 +189,7 @@ async function createServer() {
         return;
       }
 
-      const ai = getAiClient();
+      const ai = getAiClient(req);
       const response = await withRetry(() =>
         ai.models.generateContent({
           model: FREE_GEMINI_MODEL,
@@ -274,7 +275,7 @@ Propose exactement 3 pistes contrastées de titres et sous-titres en français �
         return;
       }
 
-      const ai = getAiClient();
+      const ai = getAiClient(req);
       const prompt =
         existingDraft && adjustment
           ? `Voici le premier jet actuel du chapitre ${chapterNumber}/${totalChapters} ("${chapterTitle}") du livre "${title}" :
@@ -346,7 +347,7 @@ Règles absolues :
         return;
       }
 
-      const ai = getAiClient();
+      const ai = getAiClient(req);
       const response = await withRetry(() =>
         ai.models.generateContent({
           model: FREE_GEMINI_MODEL,
@@ -409,7 +410,7 @@ Exigences littéraires impératives :
         return;
       }
 
-      const ai = getAiClient();
+      const ai = getAiClient(req);
       const response = await withRetry(() =>
         ai.models.generateContent({
           model: FREE_GEMINI_MODEL,
@@ -468,7 +469,7 @@ Exigences artistiques et techniques STRICTES :
         return;
       }
 
-      const ai = getAiClient();
+      const ai = getAiClient(req);
       const contents =
         parsed.kind === 'svg'
           ? `Voici l'illustration SVG actuelle de la couverture du livre "${title}" :
@@ -537,7 +538,7 @@ Conserve l'harmonie colorée et la qualité éditoriale (viewBox="0 0 600 800"),
         return;
       }
 
-      const ai = getAiClient();
+      const ai = getAiClient(req);
       const response = await withRetry(() =>
         ai.models.generateContent({
           model: FREE_GEMINI_MODEL,
@@ -580,7 +581,7 @@ Contraintes strictes :
       const title = asTrimmedString(req.body?.title, 200);
       const customNotes = asTrimmedString(req.body?.customNotes, 500);
 
-      const ai = getAiClient();
+      const ai = getAiClient(req);
       const parsed = frontCoverSource ? parseImageSource(frontCoverSource) : null;
 
       const basePrompt = `Crée un fond graphique de QUATRIÈME DE COUVERTURE (dos du livre) sobre, lumineux et assorti au livre "${title}" (ambiance : ${mood}) en SVG pur viewBox="0 0 600 800" width="600" height="800".
@@ -642,7 +643,7 @@ Exigences :
       const chapterCount = Number(req.body?.chapterCount) || 0;
       const blindModeUsed = Boolean(req.body?.blindModeUsed);
 
-      const ai = getAiClient();
+      const ai = getAiClient(req);
       const response = await withRetry(() =>
         ai.models.generateContent({
           model: FREE_GEMINI_MODEL,

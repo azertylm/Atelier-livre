@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { AlphabetteDoubleBar } from './components/AlphabetteDoubleBar';
+import { CleGemini } from './components/CleGemini';
 import { WorkflowStepper } from './components/WorkflowStepper';
 import { Step1Spark } from './components/steps/Step1Spark';
 import { Step2ShortDraft } from './components/steps/Step2ShortDraft';
@@ -197,17 +197,7 @@ export default function App() {
 
   return (
     <div className="min-h-screen flex flex-col overflow-x-clip bg-[#faf9f6] dark:bg-[#0d1117] text-[#14171f] dark:text-[#eef2f6]">
-      {/* Mandatory Fixed-px Alphabette Double Bar */}
-      <AlphabetteDoubleBar
-        bigMode={bigMode}
-        onToggleBigMode={() => setBigMode((v) => !v)}
-        darkMode={darkMode}
-        onToggleDarkMode={() => setDarkMode((v) => !v)}
-        simpleMode={simpleMode}
-        onToggleSimpleMode={handleToggleSimpleMode}
-        onResetHome={() => handleSelectStep(1)}
-        onNotify={notify}
-      />
+      <CleGemini />
 
       {/* 7-Step Progress Bar & Local Book Manager */}
       <WorkflowStepper

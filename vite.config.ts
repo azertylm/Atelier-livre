@@ -4,6 +4,9 @@ import fs from 'fs';
 import path from 'path';
 import {defineConfig} from 'vite';
 
+const STATIQUE = process.env.VITE_ALPHABETTE_STATIC === '1';
+const shim = (nom: string) => path.resolve(__dirname, 'static/shims', nom);
+
 export default defineConfig(() => {
   return {
     plugins: [
@@ -29,9 +32,17 @@ export default defineConfig(() => {
       },
     ],
     resolve: {
-      alias: {
-        '@': path.resolve(__dirname, '.'),
-      },
+      // Correspondance exacte (^nom$) pour ne pas remplacer « vite/modulepreload-polyfill ».
+      alias: [
+        { find: '@', replacement: path.resolve(__dirname, '.') },
+        ...(STATIQUE
+          ? ['express', 'fs', 'path', 'vite', 'dotenv', 'url'].map((nom) => ({
+              find: new RegExp(`^${nom}$`),
+              replacement: shim(`${nom}.ts`),
+            }))
+          : []),
+        ...(STATIQUE ? [{ find: /^dotenv\/config$/, replacement: shim('dotenv.ts') }] : []),
+      ],
     },
     server: {
       // HMR is disabled in AI Studio via DISABLE_HMR env var.

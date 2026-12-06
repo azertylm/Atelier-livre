@@ -4,10 +4,21 @@ export interface SparkResponse {
   chapters: Array<{ title: string; summary: string; threadEcho: string }>;
 }
 
+import { CLE_GEMINI } from '../../static/staticApi';
+
 async function postJson<T>(url: string, body: Record<string, unknown>): Promise<T> {
   const response = await fetch(url, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: (() => {
+      const h: Record<string, string> = { 'Content-Type': 'application/json' };
+      try {
+        const k = localStorage.getItem(CLE_GEMINI);
+        if (k) h['x-gemini-api-key'] = k;
+      } catch {
+        // stockage indisponible
+      }
+      return h;
+    })(),
     body: JSON.stringify(body),
   });
 
