@@ -1,0 +1,103 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+@layer base {
+  html {
+    font-size: 16px;
+    font-family: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, sans-serif;
+    scroll-behavior: smooth;
+  }
+
+  .font-serif-book {
+    font-family: "Fraunces", Georgia, "Times New Roman", serif;
+  }
+
+  .font-mono-num {
+    font-family: "IBM Plex Mono", ui-monospace, SFMono-Regular, monospace;
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* Focus ring WCAG AAA */
+  :focus-visible {
+    outline: 2px solid #3f51b5;
+    outline-offset: 2px;
+  }
+
+  .dark :focus-visible {
+    outline-color: #93c5fd;
+  }
+}
+
+/* BIG mode scales main content without ever affecting the fixed-px Alphabette Double Bar */
+.atelier-big-mode {
+  font-size: 20px;
+  line-height: 1.7;
+  overflow-wrap: break-word;
+}
+
+.atelier-big-mode p,
+.atelier-big-mode li,
+.atelier-big-mode label,
+.atelier-big-mode input,
+.atelier-big-mode textarea,
+.atelier-big-mode select {
+  font-size: max(18px, 0.95em);
+}
+
+.atelier-big-mode button {
+  font-size: max(17px, 0.9em);
+  white-space: normal;
+  max-width: 100%;
+}
+
+.atelier-big-mode h1 {
+  font-size: clamp(1.75rem, 6vw, 2.5rem);
+}
+
+.atelier-big-mode h2 {
+  font-size: 1.4em;
+}
+
+.atelier-big-mode h3 {
+  font-size: 1.2em;
+}
+
+/* Print layout rules for clean book & dossier printing */
+@media print {
+  .no-print {
+    display: none !important;
+  }
+
+  body {
+    background: #ffffff !important;
+    color: #000000 !important;
+  }
+
+  .print-only-container {
+    display: block !important;
+    position: static !important;
+    overflow: visible !important;
+    background: #ffffff !important;
+    color: #111111 !important;
+  }
+
+  .print-page-break {
+    page-break-before: always;
+    break-before: page;
+  }
+
+  .print-avoid-break {
+    page-break-inside: avoid;
+    break-inside: avoid;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

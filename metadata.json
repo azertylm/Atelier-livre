@@ -1,0 +1,6 @@
+{
+  "name": "Atelier Livre",
+  "description": "Atelier d'écriture artisanal et sensible pour concevoir, écrire, illustrer et exporter un vrai livre complet en EPUB 3 et dossier éditeur.",
+  "requestFramePermissions": ["microphone"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
