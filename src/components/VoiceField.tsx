@@ -31,7 +31,7 @@ export const VoiceField: React.FC<VoiceFieldProps> = ({
   });
 
   const inputClasses =
-    'w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#121826] px-4 py-3 text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:border-[#3f51b5] dark:focus:border-indigo-400 focus:outline-none transition-colors leading-relaxed';
+    'w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#1a110a] px-4 py-3 text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:border-[#7a5a2c] dark:focus:border-indigo-400 focus:outline-none transition-colors leading-relaxed';
 
   return (
     <div className="space-y-2">

@@ -43,7 +43,7 @@ export const Step6BookMatter: React.FC<Step6BookMatterProps> = ({
         {/* Left: Configuration Forms */}
         <div className="lg:col-span-7 space-y-6">
           {/* Page de garde */}
-          <section className="bg-white dark:bg-[#141b29] border border-slate-200 dark:border-slate-800 rounded-2xl p-6 space-y-5">
+          <section className="bg-white dark:bg-[#2a1a0f] border border-slate-200 dark:border-slate-800 rounded-2xl p-6 space-y-5">
             <h2 className="font-serif-book text-xl font-semibold text-slate-950 dark:text-white">
               Page de garde & exergue
             </h2>
@@ -100,7 +100,7 @@ export const Step6BookMatter: React.FC<Step6BookMatterProps> = ({
           </section>
 
           {/* Dédicace & Mentions */}
-          <section className="bg-white dark:bg-[#141b29] border border-slate-200 dark:border-slate-800 rounded-2xl p-6 space-y-5">
+          <section className="bg-white dark:bg-[#2a1a0f] border border-slate-200 dark:border-slate-800 rounded-2xl p-6 space-y-5">
             <h2 className="font-serif-book text-xl font-semibold text-slate-950 dark:text-white">
               Dédicace & mentions légales
             </h2>
@@ -127,7 +127,7 @@ export const Step6BookMatter: React.FC<Step6BookMatterProps> = ({
           </section>
 
           {/* Mot de la fin & Annexe */}
-          <section className="bg-white dark:bg-[#141b29] border border-slate-200 dark:border-slate-800 rounded-2xl p-6 space-y-5">
+          <section className="bg-white dark:bg-[#2a1a0f] border border-slate-200 dark:border-slate-800 rounded-2xl p-6 space-y-5">
             <h2 className="font-serif-book text-xl font-semibold text-slate-950 dark:text-white">
               Page « Mot de la fin » & Annexe
             </h2>
@@ -143,7 +143,7 @@ export const Step6BookMatter: React.FC<Step6BookMatterProps> = ({
               rows={4}
             />
 
-            <div className="p-4 rounded-xl bg-slate-50 dark:bg-[#0f172a] border border-slate-200 dark:border-slate-800">
+            <div className="p-4 rounded-xl bg-slate-50 dark:bg-[#2a1f14] border border-slate-200 dark:border-slate-800">
               <label className="flex items-start gap-3 cursor-pointer">
                 <input
                   type="checkbox"
@@ -167,15 +167,15 @@ export const Step6BookMatter: React.FC<Step6BookMatterProps> = ({
         </div>
 
         {/* Right: Live Page de Garde Miniature Preview */}
-        <aside className="lg:col-span-5 bg-white dark:bg-[#141b29] border border-slate-200 dark:border-slate-800 rounded-2xl p-6 space-y-5">
+        <aside className="lg:col-span-5 bg-white dark:bg-[#2a1a0f] border border-slate-200 dark:border-slate-800 rounded-2xl p-6 space-y-5">
           <div className="flex items-center gap-2">
-            <BookMarked size={18} className="text-[#3f51b5] dark:text-indigo-400" aria-hidden="true" />
+            <BookMarked size={18} className="text-[#7a5a2c] dark:text-indigo-400" aria-hidden="true" />
             <h2 className="font-serif-book text-xl font-semibold text-slate-950 dark:text-white">
               Aperçu de la page de garde
             </h2>
           </div>
 
-          <div className="aspect-[3/4] max-w-[340px] mx-auto rounded-lg border border-slate-300 dark:border-slate-700 bg-[#fcfaf5] text-[#17191f] p-8 flex flex-col justify-between text-center shadow-md">
+          <div className="aspect-[3/4] max-w-[340px] mx-auto rounded-lg border border-slate-300 dark:border-slate-700 bg-[#f9f1e0] text-[#17191f] p-8 flex flex-col justify-between text-center shadow-md">
             <p className="text-xs uppercase tracking-[0.2em] text-slate-600">
               {project.authorName || 'Nom de l’auteur'}
             </p>
@@ -208,7 +208,7 @@ export const Step6BookMatter: React.FC<Step6BookMatterProps> = ({
           </div>
 
           {project.matter.finalWord.trim() && (
-            <div className="p-5 rounded-xl bg-[#fcfaf5] dark:bg-[#0f172a] border border-slate-200 dark:border-slate-800 text-center space-y-2">
+            <div className="p-5 rounded-xl bg-[#f9f1e0] dark:bg-[#2a1f14] border border-slate-200 dark:border-slate-800 text-center space-y-2">
               <p className="text-xs uppercase tracking-[0.16em] text-slate-500">Mot de la fin</p>
               <p className="font-serif-book italic text-sm text-slate-800 dark:text-slate-200 leading-relaxed">
                 {project.matter.finalWord}
@@ -232,7 +232,7 @@ export const Step6BookMatter: React.FC<Step6BookMatterProps> = ({
         <button
           type="button"
           onClick={onNextStep}
-          className="inline-flex items-center gap-2 px-6 py-3.5 rounded-xl bg-[#3f51b5] hover:bg-[#32429b] text-white font-semibold cursor-pointer"
+          className="inline-flex items-center gap-2 px-6 py-3.5 rounded-xl bg-[#7a5a2c] hover:bg-[#5f4521] text-white font-semibold cursor-pointer"
         >
           <span>Passer à l’étape 7 : Export & Dossier Éditeur</span>
           <ArrowRight size={18} aria-hidden="true" />

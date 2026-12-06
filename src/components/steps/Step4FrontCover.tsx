@@ -244,9 +244,9 @@ export const Step4FrontCover: React.FC<Step4FrontCoverProps> = ({
         {/* Left: Style Generator + Iterative Retouch */}
         <div className="lg:col-span-7 space-y-6">
           {/* Style Generator */}
-          <section className="bg-white dark:bg-[#141b29] border border-slate-200 dark:border-slate-800 rounded-2xl p-6 space-y-5">
+          <section className="bg-white dark:bg-[#2a1a0f] border border-slate-200 dark:border-slate-800 rounded-2xl p-6 space-y-5">
             <div className="flex items-center gap-2">
-              <Palette size={18} className="text-[#3f51b5] dark:text-indigo-400" aria-hidden="true" />
+              <Palette size={18} className="text-[#7a5a2c] dark:text-indigo-400" aria-hidden="true" />
               <h2 className="font-serif-book text-xl font-semibold text-slate-950 dark:text-white">
                 Générer une nouvelle piste visuelle
               </h2>
@@ -264,7 +264,7 @@ export const Step4FrontCover: React.FC<Step4FrontCoverProps> = ({
                     onClick={() => setSelectedStyleId(preset.id)}
                     className={`text-left p-4 rounded-xl border transition-colors cursor-pointer ${
                       active
-                        ? 'border-[#3f51b5] bg-indigo-50/70 dark:bg-indigo-950/40'
+                        ? 'border-[#7a5a2c] bg-indigo-50/70 dark:bg-indigo-950/40'
                         : 'border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800/50'
                     }`}
                   >
@@ -301,7 +301,7 @@ export const Step4FrontCover: React.FC<Step4FrontCoverProps> = ({
                 type="button"
                 onClick={handleGenerateCover}
                 disabled={isGenerating}
-                className="inline-flex items-center gap-2 px-6 py-3.5 rounded-xl bg-[#182334] hover:bg-[#24344d] dark:bg-indigo-600 dark:hover:bg-indigo-500 text-white font-semibold disabled:opacity-60 cursor-pointer"
+                className="inline-flex items-center gap-2 px-6 py-3.5 rounded-xl bg-[#4a2f1b] hover:bg-[#4a3b28] dark:bg-indigo-600 dark:hover:bg-indigo-500 text-white font-semibold disabled:opacity-60 cursor-pointer"
               >
                 {isGenerating ? (
                   <Loader2 size={18} className="animate-spin" aria-hidden="true" />
@@ -347,9 +347,9 @@ export const Step4FrontCover: React.FC<Step4FrontCoverProps> = ({
 
           {/* Iterative Retouch Panel */}
           {selectedCover && (
-            <section className="bg-white dark:bg-[#141b29] border border-slate-200 dark:border-slate-800 rounded-2xl p-6 space-y-4">
+            <section className="bg-white dark:bg-[#2a1a0f] border border-slate-200 dark:border-slate-800 rounded-2xl p-6 space-y-4">
               <div className="flex items-center gap-2">
-                <Wand2 size={18} className="text-[#3f51b5] dark:text-indigo-400" aria-hidden="true" />
+                <Wand2 size={18} className="text-[#7a5a2c] dark:text-indigo-400" aria-hidden="true" />
                 <h2 className="font-serif-book text-xl font-semibold text-slate-950 dark:text-white">
                   Retouche itérative sur la piste sélectionnée
                 </h2>
@@ -374,7 +374,7 @@ export const Step4FrontCover: React.FC<Step4FrontCoverProps> = ({
                   type="button"
                   onClick={() => handleRetouchCover()}
                   disabled={isEditing || !retouchInstruction.trim()}
-                  className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-[#3f51b5] hover:bg-[#32429b] text-white font-semibold text-sm disabled:opacity-45 cursor-pointer shrink-0"
+                  className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-[#7a5a2c] hover:bg-[#5f4521] text-white font-semibold text-sm disabled:opacity-45 cursor-pointer shrink-0"
                 >
                   {isEditing ? (
                     <Loader2 size={16} className="animate-spin" aria-hidden="true" />
@@ -403,7 +403,7 @@ export const Step4FrontCover: React.FC<Step4FrontCoverProps> = ({
         </div>
 
         {/* Right: Active Book Cover Live Composition */}
-        <aside className="lg:col-span-5 bg-white dark:bg-[#141b29] border border-slate-200 dark:border-slate-800 rounded-2xl p-6 space-y-5">
+        <aside className="lg:col-span-5 bg-white dark:bg-[#2a1a0f] border border-slate-200 dark:border-slate-800 rounded-2xl p-6 space-y-5">
           <div className="flex items-center justify-between gap-2">
             <h2 className="font-serif-book text-xl font-semibold text-slate-950 dark:text-white">
               Maquette 1re de couverture
@@ -432,8 +432,8 @@ export const Step4FrontCover: React.FC<Step4FrontCoverProps> = ({
                         selectedCover.typographyTheme === 'light'
                           ? 'bg-gradient-to-b from-black/75 via-black/40 to-transparent text-white'
                           : selectedCover.typographyTheme === 'classic'
-                            ? 'bg-[#faf8f2]/92 text-[#16181f] border-b border-slate-300/60'
-                            : 'bg-gradient-to-b from-[#faf8f2]/92 via-[#faf8f2]/70 to-transparent text-[#16181f]'
+                            ? 'bg-[#f6ecd6]/92 text-[#16181f] border-b border-slate-300/60'
+                            : 'bg-gradient-to-b from-[#f6ecd6]/92 via-[#f6ecd6]/70 to-transparent text-[#16181f]'
                       }`}
                     >
                       <p className="text-[11px] uppercase tracking-[0.22em] font-semibold opacity-85">
@@ -493,7 +493,7 @@ export const Step4FrontCover: React.FC<Step4FrontCoverProps> = ({
                         onClick={() => handleUpdateSelectedMeta({ typographyTheme: theme.id })}
                         className={`px-2.5 py-1 rounded-md text-xs font-semibold cursor-pointer ${
                           selectedCover.typographyTheme === theme.id
-                            ? 'bg-[#182334] text-white dark:bg-indigo-600'
+                            ? 'bg-[#4a2f1b] text-white dark:bg-indigo-600'
                             : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300'
                         }`}
                       >
@@ -531,7 +531,7 @@ export const Step4FrontCover: React.FC<Step4FrontCoverProps> = ({
                     }
                     className={`flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-xl text-xs font-semibold cursor-pointer ${
                       selectedCover.role === 'secondary'
-                        ? 'bg-[#3f51b5] text-white'
+                        ? 'bg-[#7a5a2c] text-white'
                         : 'border border-slate-300 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800'
                     }`}
                   >
@@ -574,9 +574,9 @@ export const Step4FrontCover: React.FC<Step4FrontCoverProps> = ({
               return (
                 <div
                   key={cov.id}
-                  className={`rounded-xl border overflow-hidden bg-white dark:bg-[#141b29] transition-colors ${
+                  className={`rounded-xl border overflow-hidden bg-white dark:bg-[#2a1a0f] transition-colors ${
                     isSelected
-                      ? 'border-[#3f51b5] ring-2 ring-[#3f51b5]/30'
+                      ? 'border-[#7a5a2c] ring-2 ring-[#7a5a2c]/30'
                       : 'border-slate-200 dark:border-slate-800'
                   }`}
                 >
@@ -638,7 +638,7 @@ export const Step4FrontCover: React.FC<Step4FrontCoverProps> = ({
         <button
           type="button"
           onClick={onNextStep}
-          className="inline-flex items-center gap-2 px-6 py-3.5 rounded-xl bg-[#3f51b5] hover:bg-[#32429b] text-white font-semibold cursor-pointer"
+          className="inline-flex items-center gap-2 px-6 py-3.5 rounded-xl bg-[#7a5a2c] hover:bg-[#5f4521] text-white font-semibold cursor-pointer"
         >
           <span>Passer à l’étape 5 : La 4e de Couverture</span>
           <ArrowRight size={18} aria-hidden="true" />

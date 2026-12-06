@@ -1,6 +1,14 @@
 @import "tailwindcss";
 @custom-variant dark (&:where(.dark, .dark *));
 
+/* Palette « parchemin » de l'écosystème Alphabette (même ton que la double barre sur alphabette.eu) */
+@theme {
+  --color-slate-50: #fbf6ea; --color-slate-100: #f5ecd7; --color-slate-200: #e8dcc0; --color-slate-300: #d6c5a3;
+  --color-slate-400: #a8977a; --color-slate-500: #7d6c52; --color-slate-600: #5f4f38; --color-slate-700: #4a3b28;
+  --color-slate-800: #3a2d1e; --color-slate-900: #2a1f14; --color-slate-950: #1a110a;
+  --color-indigo-400: #c9a063; --color-indigo-500: #a6773a; --color-indigo-600: #7a5a2c; --color-indigo-950: #2a1a0f;
+}
+
 @layer base {
   html {
     font-size: 16px;
@@ -19,12 +27,12 @@
 
   /* Focus ring WCAG AAA */
   :focus-visible {
-    outline: 2px solid #3f51b5;
+    outline: 2px solid #7a5a2c;
     outline-offset: 2px;
   }
 
   .dark :focus-visible {
-    outline-color: #93c5fd;
+    outline-color: #e0b877;
   }
 }
 

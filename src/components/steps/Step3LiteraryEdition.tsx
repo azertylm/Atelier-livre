@@ -134,7 +134,7 @@ export const Step3LiteraryEdition: React.FC<Step3LiteraryEditionProps> = ({
           </div>
 
           {/* Signature Toggle: Mode Pacte Artistique */}
-          <div className="bg-white dark:bg-[#141b29] border border-slate-200 dark:border-slate-700 rounded-2xl p-4 max-w-sm space-y-2">
+          <div className="bg-white dark:bg-[#2a1a0f] border border-slate-200 dark:border-slate-700 rounded-2xl p-4 max-w-sm space-y-2">
             <div className="flex items-center justify-between gap-4">
               <div className="flex items-center gap-2">
                 {project.artisticPactMode ? (
@@ -193,8 +193,8 @@ export const Step3LiteraryEdition: React.FC<Step3LiteraryEditionProps> = ({
                 onClick={() => onUpdate({ activeChapterIndex: idx })}
                 className={`w-full text-left p-4 rounded-xl border transition-colors cursor-pointer ${
                   selected
-                    ? 'bg-white dark:bg-[#162033] border-[#3f51b5] dark:border-indigo-400 shadow-sm'
-                    : 'bg-white/60 dark:bg-[#111827] border-slate-200 dark:border-slate-800 hover:bg-white dark:hover:bg-[#162033]'
+                    ? 'bg-white dark:bg-[#3a2d1e] border-[#7a5a2c] dark:border-indigo-400 shadow-sm'
+                    : 'bg-white/60 dark:bg-[#1a110a] border-slate-200 dark:border-slate-800 hover:bg-white dark:hover:bg-[#3a2d1e]'
                 }`}
               >
                 <div className="flex items-center justify-between gap-2 text-xs text-slate-600 dark:text-slate-400">
@@ -223,7 +223,7 @@ export const Step3LiteraryEdition: React.FC<Step3LiteraryEditionProps> = ({
             /* BLIND MODE — SEALED ARTISTIC PACT CARD */
             <div
               data-testid="pact-sealed-card"
-              className="bg-white dark:bg-[#141b29] border border-amber-300/70 dark:border-amber-700/60 rounded-2xl p-6 sm:p-8 space-y-6"
+              className="bg-white dark:bg-[#2a1a0f] border border-amber-300/70 dark:border-amber-700/60 rounded-2xl p-6 sm:p-8 space-y-6"
             >
               <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 dark:border-slate-800 pb-4">
                 <div>
@@ -252,7 +252,7 @@ export const Step3LiteraryEdition: React.FC<Step3LiteraryEditionProps> = ({
               )}
 
               {/* Masked / Blurred Prose Envelope */}
-              <div className="relative rounded-2xl border border-slate-200 dark:border-slate-800 bg-[#faf8f4] dark:bg-[#0e1420] p-6 sm:p-8 overflow-hidden min-h-[260px] flex flex-col items-center justify-center text-center">
+              <div className="relative rounded-2xl border border-slate-200 dark:border-slate-800 bg-[#f6ecd6] dark:bg-[#0e1420] p-6 sm:p-8 overflow-hidden min-h-[260px] flex flex-col items-center justify-center text-center">
                 {chapterWords > 0 && (
                   <div
                     aria-hidden="true"
@@ -262,7 +262,7 @@ export const Step3LiteraryEdition: React.FC<Step3LiteraryEditionProps> = ({
                   </div>
                 )}
 
-                <div className="relative z-10 max-w-md space-y-4 bg-white/90 dark:bg-[#141b29]/90 backdrop-blur-sm border border-slate-200 dark:border-slate-700 rounded-2xl p-6 shadow-sm">
+                <div className="relative z-10 max-w-md space-y-4 bg-white/90 dark:bg-[#2a1a0f]/90 backdrop-blur-sm border border-slate-200 dark:border-slate-700 rounded-2xl p-6 shadow-sm">
                   <div className="w-12 h-12 rounded-full bg-amber-100 dark:bg-amber-950/70 text-amber-800 dark:text-amber-300 flex items-center justify-center mx-auto">
                     <Lock size={22} aria-hidden="true" />
                   </div>
@@ -330,10 +330,10 @@ export const Step3LiteraryEdition: React.FC<Step3LiteraryEditionProps> = ({
             </div>
           ) : (
             /* NORMAL LITERARY READING & EDITING DESK */
-            <div className="bg-white dark:bg-[#141b29] border border-slate-200 dark:border-slate-800 rounded-2xl p-6 space-y-6">
+            <div className="bg-white dark:bg-[#2a1a0f] border border-slate-200 dark:border-slate-800 rounded-2xl p-6 space-y-6">
               <div className="flex flex-wrap items-start justify-between gap-4 border-b border-slate-200 dark:border-slate-800 pb-4">
                 <div className="space-y-1">
-                  <p className="text-xs font-mono-num text-[#3f51b5] dark:text-indigo-400 font-semibold">
+                  <p className="text-xs font-mono-num text-[#7a5a2c] dark:text-indigo-400 font-semibold">
                     Chapitre {activeIdx + 1} sur {project.chapters.length} ·{' '}
                     {chapterWords.toLocaleString('fr-FR')} mots
                   </p>
@@ -351,7 +351,7 @@ export const Step3LiteraryEdition: React.FC<Step3LiteraryEditionProps> = ({
                   type="button"
                   onClick={handleGenerateChapter}
                   disabled={isGenerating}
-                  className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-[#182334] hover:bg-[#24344d] dark:bg-indigo-600 dark:hover:bg-indigo-500 text-white font-semibold text-sm disabled:opacity-60 cursor-pointer shrink-0"
+                  className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-[#4a2f1b] hover:bg-[#4a3b28] dark:bg-indigo-600 dark:hover:bg-indigo-500 text-white font-semibold text-sm disabled:opacity-60 cursor-pointer shrink-0"
                 >
                   {isGenerating ? (
                     <Loader2 size={16} className="animate-spin" aria-hidden="true" />
@@ -442,7 +442,7 @@ export const Step3LiteraryEdition: React.FC<Step3LiteraryEditionProps> = ({
         <button
           type="button"
           onClick={onNextStep}
-          className="inline-flex items-center gap-2 px-6 py-3.5 rounded-xl bg-[#3f51b5] hover:bg-[#32429b] text-white font-semibold cursor-pointer"
+          className="inline-flex items-center gap-2 px-6 py-3.5 rounded-xl bg-[#7a5a2c] hover:bg-[#5f4521] text-white font-semibold cursor-pointer"
         >
           <span>Passer à l’étape 4 : L’Atelier Couverture</span>
           <ArrowRight size={18} aria-hidden="true" />

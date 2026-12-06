@@ -178,7 +178,7 @@ export const Step1Spark: React.FC<Step1SparkProps> = ({
                 id="book-genre"
                 value={project.genre}
                 onChange={(e) => onUpdate({ genre: e.target.value })}
-                className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#121826] px-4 py-3 text-slate-900 dark:text-slate-100"
+                className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#1a110a] px-4 py-3 text-slate-900 dark:text-slate-100"
               >
                 {GENRE_OPTIONS.map((g) => (
                   <option key={g} value={g}>
@@ -269,7 +269,7 @@ export const Step1Spark: React.FC<Step1SparkProps> = ({
                   id="chapter-count"
                   value={chapterTargetCount}
                   onChange={(e) => setChapterTargetCount(Number(e.target.value))}
-                  className="rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#121826] px-3 py-2 text-sm font-mono-num"
+                  className="rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#1a110a] px-3 py-2 text-sm font-mono-num"
                 >
                   {[4, 5, 6, 8, 10].map((n) => (
                     <option key={n} value={n}>
@@ -283,7 +283,7 @@ export const Step1Spark: React.FC<Step1SparkProps> = ({
                 type="button"
                 onClick={handleGenerateProposal}
                 disabled={isGenerating}
-                className="inline-flex items-center gap-2 px-6 py-3.5 rounded-xl bg-[#182334] hover:bg-[#24344d] dark:bg-indigo-600 dark:hover:bg-indigo-500 text-white font-semibold transition-colors disabled:opacity-60 cursor-pointer"
+                className="inline-flex items-center gap-2 px-6 py-3.5 rounded-xl bg-[#4a2f1b] hover:bg-[#4a3b28] dark:bg-indigo-600 dark:hover:bg-indigo-500 text-white font-semibold transition-colors disabled:opacity-60 cursor-pointer"
               >
                 {isGenerating ? (
                   <Loader2 size={18} className="animate-spin" aria-hidden="true" />
@@ -310,7 +310,7 @@ export const Step1Spark: React.FC<Step1SparkProps> = ({
         </div>
 
         {/* Right Column: Title & Subtitle selection + Narrative Threads */}
-        <aside className="lg:col-span-5 space-y-6 bg-white dark:bg-[#141b29] border border-slate-200 dark:border-slate-800 rounded-2xl p-6">
+        <aside className="lg:col-span-5 space-y-6 bg-white dark:bg-[#2a1a0f] border border-slate-200 dark:border-slate-800 rounded-2xl p-6">
           <div className="space-y-4">
             <h2 className="font-serif-book text-xl font-semibold text-slate-950 dark:text-white">
               Titre retenu
@@ -350,7 +350,7 @@ export const Step1Spark: React.FC<Step1SparkProps> = ({
                       onClick={() => onUpdate({ title: sug.title, subtitle: sug.subtitle })}
                       className={`w-full text-left p-3.5 rounded-xl border transition-colors cursor-pointer ${
                         selected
-                          ? 'border-[#3f51b5] bg-indigo-50/70 dark:bg-indigo-950/40'
+                          ? 'border-[#7a5a2c] bg-indigo-50/70 dark:bg-indigo-950/40'
                           : 'border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800/60'
                       }`}
                     >
@@ -366,7 +366,7 @@ export const Step1Spark: React.FC<Step1SparkProps> = ({
                           )}
                         </div>
                         {selected && (
-                          <Check size={16} className="text-[#3f51b5] dark:text-indigo-400 shrink-0 mt-1" />
+                          <Check size={16} className="text-[#7a5a2c] dark:text-indigo-400 shrink-0 mt-1" />
                         )}
                       </div>
                       <p className="text-xs text-slate-600 dark:text-slate-400 mt-1.5 leading-snug">
@@ -419,7 +419,7 @@ export const Step1Spark: React.FC<Step1SparkProps> = ({
                 }}
                 placeholder="Ajouter un objet symbolique ou un personnage..."
                 aria-label="Ajouter un fil rouge narratif"
-                className="flex-1 min-w-0 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#0f172a] px-3 py-2 text-sm"
+                className="flex-1 min-w-0 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#2a1f14] px-3 py-2 text-sm"
               />
               <button
                 type="button"
@@ -458,10 +458,10 @@ export const Step1Spark: React.FC<Step1SparkProps> = ({
           {project.chapters.map((chapter, index) => (
             <div
               key={chapter.id}
-              className="bg-white dark:bg-[#141b29] border border-slate-200 dark:border-slate-800 rounded-2xl p-5 space-y-3"
+              className="bg-white dark:bg-[#2a1a0f] border border-slate-200 dark:border-slate-800 rounded-2xl p-5 space-y-3"
             >
               <div className="flex flex-wrap items-center justify-between gap-3">
-                <span className="font-mono-num text-xs font-semibold text-[#3f51b5] dark:text-indigo-400">
+                <span className="font-mono-num text-xs font-semibold text-[#7a5a2c] dark:text-indigo-400">
                   Chapitre {index + 1} sur {project.chapters.length}
                 </span>
 
@@ -555,7 +555,7 @@ export const Step1Spark: React.FC<Step1SparkProps> = ({
         <button
           type="button"
           onClick={onNextStep}
-          className="inline-flex items-center gap-2 px-6 py-3.5 rounded-xl bg-[#3f51b5] hover:bg-[#32429b] text-white font-semibold cursor-pointer"
+          className="inline-flex items-center gap-2 px-6 py-3.5 rounded-xl bg-[#7a5a2c] hover:bg-[#5f4521] text-white font-semibold cursor-pointer"
         >
           <span>Passer à l’étape 2 : Le Premier Jet</span>
           <ArrowRight size={18} aria-hidden="true" />

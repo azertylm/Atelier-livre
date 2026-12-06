@@ -182,9 +182,9 @@ export const Step7Export: React.FC<Step7ExportProps> = ({
       {/* 3 Primary Client-Side Exports */}
       <section className="no-print grid grid-cols-1 md:grid-cols-3 gap-6">
         {/* 1. EPUB 3 */}
-        <article className="bg-white dark:bg-[#141b29] border border-slate-200 dark:border-slate-800 rounded-2xl p-6 flex flex-col justify-between space-y-5">
+        <article className="bg-white dark:bg-[#2a1a0f] border border-slate-200 dark:border-slate-800 rounded-2xl p-6 flex flex-col justify-between space-y-5">
           <div className="space-y-3">
-            <div className="w-11 h-11 rounded-xl bg-[#182334] dark:bg-indigo-600 text-white flex items-center justify-center">
+            <div className="w-11 h-11 rounded-xl bg-[#4a2f1b] dark:bg-indigo-600 text-white flex items-center justify-center">
               <BookDown size={22} aria-hidden="true" />
             </div>
             <h2 className="font-serif-book text-xl font-semibold text-slate-950 dark:text-white">
@@ -200,7 +200,7 @@ export const Step7Export: React.FC<Step7ExportProps> = ({
             type="button"
             onClick={handleDownloadEpub}
             disabled={isExportingEpub}
-            className="w-full inline-flex items-center justify-center gap-2 px-5 py-3.5 rounded-xl bg-[#182334] hover:bg-[#24344d] dark:bg-indigo-600 dark:hover:bg-indigo-500 text-white font-semibold disabled:opacity-60 cursor-pointer"
+            className="w-full inline-flex items-center justify-center gap-2 px-5 py-3.5 rounded-xl bg-[#4a2f1b] hover:bg-[#4a3b28] dark:bg-indigo-600 dark:hover:bg-indigo-500 text-white font-semibold disabled:opacity-60 cursor-pointer"
           >
             {isExportingEpub ? (
               <Loader2 size={18} className="animate-spin" aria-hidden="true" />
@@ -212,7 +212,7 @@ export const Step7Export: React.FC<Step7ExportProps> = ({
         </article>
 
         {/* 2. Printable Book / PDF */}
-        <article className="bg-white dark:bg-[#141b29] border border-slate-200 dark:border-slate-800 rounded-2xl p-6 flex flex-col justify-between space-y-5">
+        <article className="bg-white dark:bg-[#2a1a0f] border border-slate-200 dark:border-slate-800 rounded-2xl p-6 flex flex-col justify-between space-y-5">
           <div className="space-y-3">
             <div className="w-11 h-11 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-900 dark:text-white flex items-center justify-center">
               <Printer size={22} aria-hidden="true" />
@@ -229,7 +229,7 @@ export const Step7Export: React.FC<Step7ExportProps> = ({
             <button
               type="button"
               onClick={() => setPrintPreviewMode('book')}
-              className="w-full inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-[#3f51b5] hover:bg-[#32429b] text-white font-semibold cursor-pointer"
+              className="w-full inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-[#7a5a2c] hover:bg-[#5f4521] text-white font-semibold cursor-pointer"
             >
               <Printer size={17} aria-hidden="true" />
               <span>Aperçu & Imprimer en PDF</span>
@@ -246,7 +246,7 @@ export const Step7Export: React.FC<Step7ExportProps> = ({
         </article>
 
         {/* 3. Publisher Dossier */}
-        <article className="bg-white dark:bg-[#141b29] border border-slate-200 dark:border-slate-800 rounded-2xl p-6 flex flex-col justify-between space-y-5">
+        <article className="bg-white dark:bg-[#2a1a0f] border border-slate-200 dark:border-slate-800 rounded-2xl p-6 flex flex-col justify-between space-y-5">
           <div className="space-y-3">
             <div className="w-11 h-11 rounded-xl bg-amber-100 dark:bg-amber-950/60 text-amber-900 dark:text-amber-300 flex items-center justify-center">
               <FileText size={22} aria-hidden="true" />
@@ -285,7 +285,7 @@ export const Step7Export: React.FC<Step7ExportProps> = ({
       </section>
 
       {/* Publisher Dossier Preparation Editor */}
-      <section className="no-print bg-white dark:bg-[#141b29] border border-slate-200 dark:border-slate-800 rounded-2xl p-6 space-y-6">
+      <section className="no-print bg-white dark:bg-[#2a1a0f] border border-slate-200 dark:border-slate-800 rounded-2xl p-6 space-y-6">
         <div className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-200 dark:border-slate-800 pb-4">
           <div>
             <h2 className="font-serif-book text-2xl font-semibold text-slate-950 dark:text-white">
@@ -300,7 +300,7 @@ export const Step7Export: React.FC<Step7ExportProps> = ({
             type="button"
             onClick={handleGenerateLetter}
             disabled={isGeneratingLetter}
-            className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-[#182334] hover:bg-[#24344d] dark:bg-indigo-600 dark:hover:bg-indigo-500 text-white font-semibold text-sm disabled:opacity-60 cursor-pointer"
+            className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-[#4a2f1b] hover:bg-[#4a3b28] dark:bg-indigo-600 dark:hover:bg-indigo-500 text-white font-semibold text-sm disabled:opacity-60 cursor-pointer"
           >
             {isGeneratingLetter ? (
               <Loader2 size={16} className="animate-spin" aria-hidden="true" />
@@ -418,7 +418,7 @@ export const Step7Export: React.FC<Step7ExportProps> = ({
           className="print-only-container fixed inset-0 z-50 bg-slate-900/75 overflow-y-auto p-4 sm:p-8"
         >
           <div className="max-w-3xl mx-auto bg-white text-[#17191f] rounded-2xl shadow-2xl overflow-hidden">
-            <div className="no-print sticky top-0 z-10 bg-[#182334] text-white px-5 py-3.5 flex flex-wrap items-center justify-between gap-3">
+            <div className="no-print sticky top-0 z-10 bg-[#4a2f1b] text-white px-5 py-3.5 flex flex-wrap items-center justify-between gap-3">
               <span className="font-semibold text-sm">
                 {printPreviewMode === 'book'
                   ? 'Aperçu d’impression — Livre complet'
@@ -428,7 +428,7 @@ export const Step7Export: React.FC<Step7ExportProps> = ({
                 <button
                   type="button"
                   onClick={() => window.print()}
-                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#3f51b5] hover:bg-[#32429b] text-white text-sm font-semibold cursor-pointer"
+                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#7a5a2c] hover:bg-[#5f4521] text-white text-sm font-semibold cursor-pointer"
                 >
                   <Printer size={15} />
                   <span>Imprimer / PDF</span>
@@ -540,7 +540,7 @@ export const Step7Export: React.FC<Step7ExportProps> = ({
             ) : (
               /* Dossier Éditeur Preview */
               <div className="p-8 sm:p-12 font-serif-book space-y-8">
-                <div className="border-b-2 border-[#182334] pb-5">
+                <div className="border-b-2 border-[#4a2f1b] pb-5">
                   <p className="font-sans text-xs uppercase tracking-[0.16em] text-slate-500">
                     Dossier de soumission éditoriale
                   </p>
@@ -588,7 +588,7 @@ export const Step7Export: React.FC<Step7ExportProps> = ({
                   <h3 className="text-lg font-semibold border-b border-slate-200 pb-1">
                     4. Quatrième de couverture
                   </h3>
-                  <p className="whitespace-pre-line text-sm leading-relaxed bg-[#faf9f6] p-4 rounded-lg border border-slate-200">
+                  <p className="whitespace-pre-line text-sm leading-relaxed bg-[#f6ecd6] p-4 rounded-lg border border-slate-200">
                     {project.backCover.blurbText || 'À compléter.'}
                   </p>
                 </section>

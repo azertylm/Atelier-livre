@@ -53,14 +53,14 @@ export const WorkflowStepper: React.FC<WorkflowStepperProps> = ({
   return (
     <section
       aria-label="Progression de l'atelier et gestion des livres"
-      className="no-print border-b border-slate-200 dark:border-slate-800 bg-white/80 dark:bg-[#111827]/90"
+      className="no-print border-b border-slate-200 dark:border-slate-800 bg-white/80 dark:bg-[#1a110a]/90"
     >
       <div className="max-w-6xl mx-auto px-4 sm:px-6 py-3 space-y-3">
         {/* Top row: Book project selector + clean unboxed stats + backup actions */}
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex flex-wrap items-center gap-3 min-w-0">
             <div className="flex items-center gap-2 min-w-0">
-              <BookOpen size={18} className="text-[#3f51b5] dark:text-indigo-400 shrink-0" aria-hidden="true" />
+              <BookOpen size={18} className="text-[#7a5a2c] dark:text-indigo-400 shrink-0" aria-hidden="true" />
               <label htmlFor="active-book-select" className="sr-only">
                 Choisir un livre enregistré
               </label>
@@ -153,7 +153,7 @@ export const WorkflowStepper: React.FC<WorkflowStepperProps> = ({
                     title={fullLabel}
                     className={`px-3 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-colors whitespace-nowrap cursor-pointer ${
                       isActive
-                        ? 'bg-[#182334] dark:bg-indigo-600 text-white shadow-sm'
+                        ? 'bg-[#4a2f1b] dark:bg-indigo-600 text-white shadow-sm'
                         : isCompleted
                           ? 'bg-slate-100 dark:bg-slate-800 text-slate-900 dark:text-slate-100 hover:bg-slate-200 dark:hover:bg-slate-700'
                           : 'text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800/70 hover:text-slate-900 dark:hover:text-white'

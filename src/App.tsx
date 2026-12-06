@@ -70,6 +70,19 @@ export default function App() {
     };
   }, []);
 
+  // Le bouton jour/nuit de la double barre Alphabette (data-ab-theme sur <html>) pilote aussi l'appli.
+  useEffect(() => {
+    const root = document.documentElement;
+    const suivre = () => {
+      const nuit = root.dataset.abTheme === 'nuit';
+      if (root.dataset.abTheme) setDarkMode(nuit);
+    };
+    suivre();
+    const obs = new MutationObserver(suivre);
+    obs.observe(root, { attributes: true, attributeFilter: ['data-ab-theme'] });
+    return () => obs.disconnect();
+  }, []);
+
   // Sync .dark class on <html>
   useEffect(() => {
     const root = document.documentElement;
@@ -196,7 +209,7 @@ export default function App() {
   }, []);
 
   return (
-    <div className="min-h-screen flex flex-col overflow-x-clip bg-[#faf9f6] dark:bg-[#0d1117] text-[#14171f] dark:text-[#eef2f6]">
+    <div className="min-h-screen flex flex-col overflow-x-clip bg-[#f6ecd6] dark:bg-[#1a110a] text-[#2a1a0f] dark:text-[#f1e6cf]">
       <CleGemini />
 
       {/* 7-Step Progress Bar & Local Book Manager */}
@@ -308,7 +321,7 @@ export default function App() {
         <div
           role="status"
           aria-live="polite"
-          className="no-print fixed bottom-5 right-5 z-50 max-w-sm rounded-xl bg-[#182334] dark:bg-indigo-600 text-white px-4 py-3 text-sm font-medium shadow-xl border border-white/10"
+          className="no-print fixed bottom-5 right-5 z-50 max-w-sm rounded-xl bg-[#4a2f1b] dark:bg-indigo-600 text-white px-4 py-3 text-sm font-medium shadow-xl border border-white/10"
         >
           {toastMessage}
         </div>

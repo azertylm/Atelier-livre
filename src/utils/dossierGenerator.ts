@@ -128,7 +128,7 @@ export async function buildPublisherDossierHtml(project: BookProject): Promise<s
     .sheet { max-width: 820px; margin: 0 auto; }
     .print-toolbar {
       display: flex; justify-content: flex-end; gap: 10px;
-      margin-bottom: 24px; padding-bottom: 16px; border-bottom: 1px solid #e2e8f0;
+      margin-bottom: 24px; padding-bottom: 16px; border-bottom: 1px solid #e8dcc0;
       font-family: -apple-system, BlinkMacSystemFont, sans-serif;
     }
     .print-btn {
@@ -136,27 +136,27 @@ export async function buildPublisherDossierHtml(project: BookProject): Promise<s
       padding: 10px 18px; font-size: 14px; font-weight: 600; cursor: pointer;
     }
     header.dossier-header {
-      border-bottom: 2px solid #182334;
+      border-bottom: 2px solid #4a2f1b;
       padding-bottom: 18px;
       margin-bottom: 28px;
     }
     .kicker {
       font-family: -apple-system, BlinkMacSystemFont, sans-serif;
-      font-size: 11px; letter-spacing: 0.14em; text-transform: uppercase; color: #475569;
+      font-size: 11px; letter-spacing: 0.14em; text-transform: uppercase; color: #5f4f38;
     }
     h1 { font-size: 30px; margin: 8px 0 4px 0; line-height: 1.2; }
-    .subtitle { font-size: 17px; font-style: italic; color: #475569; margin: 0 0 12px 0; }
+    .subtitle { font-size: 17px; font-style: italic; color: #5f4f38; margin: 0 0 12px 0; }
     .meta-grid {
       display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px;
-      background: #f8fafc; border: 1px solid #e2e8f0; padding: 16px; border-radius: 8px;
+      background: #f8fafc; border: 1px solid #e8dcc0; padding: 16px; border-radius: 8px;
       margin-bottom: 28px; font-family: -apple-system, BlinkMacSystemFont, sans-serif;
     }
-    .meta-item label { display: block; font-size: 11px; color: #64748b; text-transform: uppercase; letter-spacing: 0.06em; }
-    .meta-item strong { font-size: 15px; color: #0f172a; }
+    .meta-item label { display: block; font-size: 11px; color: #7d6c52; text-transform: uppercase; letter-spacing: 0.06em; }
+    .meta-item strong { font-size: 15px; color: #2a1f14; }
     section { margin-bottom: 30px; }
     section h2 {
-      font-size: 19px; border-bottom: 1px solid #cbd5e1; padding-bottom: 6px;
-      margin: 0 0 14px 0; color: #182334;
+      font-size: 19px; border-bottom: 1px solid #d6c5a3; padding-bottom: 6px;
+      margin: 0 0 14px 0; color: #4a2f1b;
     }
     .chapter-row {
       display: flex; gap: 16px; padding: 10px 0; border-bottom: 1px solid #f1f5f9;
@@ -164,11 +164,11 @@ export async function buildPublisherDossierHtml(project: BookProject): Promise<s
     }
     .chapter-index {
       width: 96px; flex-shrink: 0; font-family: -apple-system, sans-serif;
-      font-size: 12px; font-weight: 700; color: #3f51b5; padding-top: 3px;
+      font-size: 12px; font-weight: 700; color: #7a5a2c; padding-top: 3px;
     }
     .chapter-info h4 { margin: 0 0 4px 0; font-size: 15px; }
     .chapter-info p { margin: 0 0 4px 0; font-size: 14px; color: #334155; }
-    .chapter-info .thread { font-style: italic; color: #64748b; font-size: 13px; }
+    .chapter-info .thread { font-style: italic; color: #7d6c52; font-size: 13px; }
     .covers-grid {
       display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
       gap: 18px; margin-top: 12px;
@@ -176,17 +176,17 @@ export async function buildPublisherDossierHtml(project: BookProject): Promise<s
     .cover-card { margin: 0; text-align: center; page-break-inside: avoid; }
     .cover-card img {
       width: 100%; aspect-ratio: 3/4; object-fit: cover;
-      border-radius: 6px; border: 1px solid #cbd5e1;
+      border-radius: 6px; border: 1px solid #d6c5a3;
     }
     .cover-card figcaption {
-      font-family: -apple-system, sans-serif; font-size: 12px; color: #475569; margin-top: 8px;
+      font-family: -apple-system, sans-serif; font-size: 12px; color: #5f4f38; margin-top: 8px;
     }
     .blurb-box {
-      background: #faf9f6; border: 1px solid #e2e8f0; padding: 20px 24px; border-radius: 8px;
+      background: #f6ecd6; border: 1px solid #e8dcc0; padding: 20px 24px; border-radius: 8px;
     }
     .contact-box {
       font-family: -apple-system, sans-serif; font-size: 14px;
-      background: #f8fafc; border: 1px solid #e2e8f0; padding: 16px 20px; border-radius: 8px;
+      background: #f8fafc; border: 1px solid #e8dcc0; padding: 16px 20px; border-radius: 8px;
     }
     .page-break { page-break-before: always; break-before: page; }
     @media print {
@@ -337,24 +337,24 @@ export async function buildPrintableBookHtml(project: BookProject): Promise<stri
       font-family: -apple-system, sans-serif;
     }
     .toolbar button {
-      background: #182334; color: #fff; border: none; border-radius: 8px;
+      background: #4a2f1b; color: #fff; border: none; border-radius: 8px;
       padding: 10px 18px; font-weight: 600; cursor: pointer;
     }
     .page-break { page-break-before: always; break-before: page; }
     .cover { text-align: center; }
     .cover img { max-width: 100%; max-height: 85vh; border-radius: 4px; }
     .title-page { text-align: center; padding: 18% 0; }
-    .author { text-transform: uppercase; letter-spacing: 0.14em; font-size: 11pt; color: #475569; margin-bottom: 28px; }
+    .author { text-transform: uppercase; letter-spacing: 0.14em; font-size: 11pt; color: #5f4f38; margin-bottom: 28px; }
     h1 { font-size: 26pt; font-weight: normal; margin: 0 0 10px 0; }
-    .subtitle { font-style: italic; font-size: 13pt; color: #475569; margin-bottom: 42px; }
+    .subtitle { font-style: italic; font-size: 13pt; color: #5f4f38; margin-bottom: 42px; }
     .epigraph { font-style: italic; max-width: 420px; margin: 40px auto; color: #334155; }
     .dedication { text-align: right; font-style: italic; padding: 30% 0; }
-    .chapter-num { text-align: center; font-size: 9pt; letter-spacing: 0.2em; text-transform: uppercase; color: #64748b; }
+    .chapter-num { text-align: center; font-size: 9pt; letter-spacing: 0.2em; text-transform: uppercase; color: #7d6c52; }
     h2 { text-align: center; font-size: 18pt; font-weight: normal; margin: 8px 0 0 0; }
-    .ornament { width: 48px; height: 1px; background: #cbd5e1; margin: 18px auto 32px auto; }
+    .ornament { width: 48px; height: 1px; background: #d6c5a3; margin: 18px auto 32px auto; }
     p { text-align: justify; text-indent: 1.5em; margin: 0 0 0.65em 0; }
     p.first { text-indent: 0; }
-    p.scene-break { text-align: center; text-indent: 0; margin: 1.4em 0; letter-spacing: 0.3em; color: #64748b; }
+    p.scene-break { text-align: center; text-indent: 0; margin: 1.4em 0; letter-spacing: 0.3em; color: #7d6c52; }
     .final-word { text-align: center; padding: 24% 8%; font-style: italic; }
     .final-word p { text-align: center; text-indent: 0; }
     .appendix-block { margin-bottom: 28px; }
@@ -376,7 +376,7 @@ export async function buildPrintableBookHtml(project: BookProject): Promise<stri
       <h1>${escapeHtml(title)}</h1>
       ${project.matter.showSubtitleOnTitlePage && project.subtitle ? `<div class="subtitle">${escapeHtml(project.subtitle)}</div>` : ''}
       ${project.matter.epigraph ? `<div class="epigraph">« ${escapeHtml(project.matter.epigraph)} »${project.matter.epigraphAuthor ? `<br/><small>— ${escapeHtml(project.matter.epigraphAuthor)}</small>` : ''}</div>` : ''}
-      <div style="margin-top:64px;color:#64748b;font-size:10pt;">${escapeHtml(project.matter.publicationDate)}</div>
+      <div style="margin-top:64px;color:#7d6c52;font-size:10pt;">${escapeHtml(project.matter.publicationDate)}</div>
     </section>
 
     ${project.matter.dedication.trim() ? `<section class="dedication page-break">${escapeHtml(project.matter.dedication.trim())}</section>` : ''}

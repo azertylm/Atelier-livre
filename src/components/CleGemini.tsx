@@ -37,7 +37,7 @@ export function CleGemini() {
           aria-label="Clé Gemini"
           className="flex-1 rounded-lg border border-black/20 px-3 py-2 bg-white text-black"
         />
-        <button type="button" onClick={enregistrer} className="rounded-lg bg-[#3f51b5] text-white px-4 py-2 font-semibold">
+        <button type="button" onClick={enregistrer} className="rounded-lg bg-[#7a5a2c] text-white px-4 py-2 font-semibold">
           Enregistrer
         </button>
       </div>

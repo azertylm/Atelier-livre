@@ -124,8 +124,8 @@ export const Step2ShortDraft: React.FC<Step2ShortDraftProps> = ({
                 onClick={() => onUpdate({ activeChapterIndex: idx })}
                 className={`w-full text-left p-4 rounded-xl border transition-colors cursor-pointer ${
                   selected
-                    ? 'bg-white dark:bg-[#162033] border-[#3f51b5] dark:border-indigo-400 shadow-sm'
-                    : 'bg-white/60 dark:bg-[#111827] border-slate-200 dark:border-slate-800 hover:bg-white dark:hover:bg-[#162033]'
+                    ? 'bg-white dark:bg-[#3a2d1e] border-[#7a5a2c] dark:border-indigo-400 shadow-sm'
+                    : 'bg-white/60 dark:bg-[#1a110a] border-slate-200 dark:border-slate-800 hover:bg-white dark:hover:bg-[#3a2d1e]'
                 }`}
               >
                 <div className="flex items-center justify-between gap-2 text-xs text-slate-600 dark:text-slate-400">
@@ -143,10 +143,10 @@ export const Step2ShortDraft: React.FC<Step2ShortDraftProps> = ({
         </aside>
 
         {/* Active Chapter Short Draft Editor */}
-        <div className="lg:col-span-8 bg-white dark:bg-[#141b29] border border-slate-200 dark:border-slate-800 rounded-2xl p-6 space-y-6">
+        <div className="lg:col-span-8 bg-white dark:bg-[#2a1a0f] border border-slate-200 dark:border-slate-800 rounded-2xl p-6 space-y-6">
           <div className="flex flex-wrap items-start justify-between gap-4 border-b border-slate-200 dark:border-slate-800 pb-4">
             <div className="space-y-1">
-              <p className="text-xs font-mono-num text-[#3f51b5] dark:text-indigo-400 font-semibold">
+              <p className="text-xs font-mono-num text-[#7a5a2c] dark:text-indigo-400 font-semibold">
                 Chapitre {activeIdx + 1} sur {project.chapters.length} · {countWords(activeChapter.shortDraft)} mots
               </p>
               <h2 className="font-serif-book text-2xl font-semibold text-slate-950 dark:text-white">
@@ -161,7 +161,7 @@ export const Step2ShortDraft: React.FC<Step2ShortDraftProps> = ({
               type="button"
               onClick={() => handleGenerate()}
               disabled={isGenerating}
-              className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-[#182334] hover:bg-[#24344d] dark:bg-indigo-600 dark:hover:bg-indigo-500 text-white font-semibold text-sm disabled:opacity-60 cursor-pointer shrink-0"
+              className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-[#4a2f1b] hover:bg-[#4a3b28] dark:bg-indigo-600 dark:hover:bg-indigo-500 text-white font-semibold text-sm disabled:opacity-60 cursor-pointer shrink-0"
             >
               {isGenerating ? (
                 <Loader2 size={16} className="animate-spin" aria-hidden="true" />
@@ -270,7 +270,7 @@ export const Step2ShortDraft: React.FC<Step2ShortDraftProps> = ({
         <button
           type="button"
           onClick={onNextStep}
-          className="inline-flex items-center gap-2 px-6 py-3.5 rounded-xl bg-[#3f51b5] hover:bg-[#32429b] text-white font-semibold cursor-pointer"
+          className="inline-flex items-center gap-2 px-6 py-3.5 rounded-xl bg-[#7a5a2c] hover:bg-[#5f4521] text-white font-semibold cursor-pointer"
         >
           <span>Passer à l’étape 3 : La Grande Édition</span>
           <ArrowRight size={18} aria-hidden="true" />

@@ -45,7 +45,7 @@ async function rasterizeSvgDataUrlToPng(svgDataUrl: string): Promise<ResolvedBin
           resolve(undefined);
           return;
         }
-        ctx.fillStyle = '#faf8f4';
+        ctx.fillStyle = '#f6ecd6';
         ctx.fillRect(0, 0, canvas.width, canvas.height);
         ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
         const pngDataUrl = canvas.toDataURL('image/png');
@@ -239,7 +239,7 @@ h1, h2, h3 {
   font-size: 0.82em;
   letter-spacing: 0.18em;
   text-transform: uppercase;
-  color: #64748b;
+  color: #7d6c52;
   margin-bottom: 0.6em;
 }
 
@@ -252,7 +252,7 @@ h1, h2, h3 {
 .chapter-ornament {
   margin: 1.1em auto 0 auto;
   width: 3em;
-  border-top: 1px solid #cbd5e1;
+  border-top: 1px solid #d6c5a3;
 }
 
 p.prose {
@@ -269,7 +269,7 @@ p.scene-break {
   text-indent: 0;
   margin: 1.4em 0;
   letter-spacing: 0.3em;
-  color: #64748b;
+  color: #7d6c52;
 }
 
 .final-word-page {
@@ -331,15 +331,15 @@ p.scene-break {
 .back-cover-bio {
   margin-top: 2em;
   padding-top: 1em;
-  border-top: 1px solid #cbd5e1;
+  border-top: 1px solid #d6c5a3;
   font-size: 0.9em;
-  color: #475569;
+  color: #5f4f38;
 }
 
 .back-cover-meta {
   margin-top: 1.8em;
   font-size: 0.82em;
-  color: #64748b;
+  color: #7d6c52;
   display: flex;
   justify-content: space-between;
 }
