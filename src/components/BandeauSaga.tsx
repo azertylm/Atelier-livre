@@ -3,13 +3,13 @@ const ATELIER = 'https://alphabette.eu/le-cycle-du-caillou-bleu';
 
 export function BandeauSaga({ tome }: { tome: string | null }) {
   const lien =
-    'inline-flex items-center justify-center min-h-12 px-4 rounded-xl font-semibold text-sm text-center bg-[#2f6f8f] text-white';
+    'inline-flex items-center justify-center min-h-12 px-4 rounded-xl font-semibold text-sm text-center bg-[#7a5a2c] text-white';
   return (
     <aside
       aria-label="Le Cycle du Caillou Bleu"
       className="no-print w-full max-w-6xl mx-auto px-4 sm:px-6 pt-4"
     >
-      <div className="rounded-2xl border border-[#2f6f8f]/40 bg-white/70 dark:bg-white/5 p-4 flex flex-wrap items-center gap-3">
+      <div className="rounded-2xl border border-[#7a5a2c]/40 bg-white/70 dark:bg-white/5 p-4 flex flex-wrap items-center gap-3">
         <img
           src={`${ATELIER}/tome-${tome ?? '5'}/couverture-tome${tome ?? '5'}.jpg`}
           alt=""
