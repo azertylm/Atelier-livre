@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { BandeauSaga } from './components/BandeauSaga';
 import { CleGemini } from './components/CleGemini';
 import { WorkflowStepper } from './components/WorkflowStepper';
 import { Step1Spark } from './components/steps/Step1Spark';
@@ -17,6 +18,7 @@ import {
   saveProject,
   setActiveProjectId,
 } from './utils/storage';
+import { lirePassage, livreDepuisPassage, oublierPassage, tomeDeSaga } from './utils/saga';
 
 const DARK_MODE_KEY = 'alphabette_dark_mode_v1';
 const BIG_MODE_KEY = 'alphabette_big_mode_v1';
@@ -61,8 +63,15 @@ export default function App() {
     let mounted = true;
     loadAllProjects().then(({ projects: loaded, activeId: savedActiveId }) => {
       if (!mounted) return;
-      setProjects(loaded);
-      setActiveId(savedActiveId);
+      const passage = lirePassage();
+      const livre = passage ? livreDepuisPassage(passage, loaded) : null;
+      if (livre) {
+        // Le passage n'est effacé qu'une fois le livre enregistré.
+        void saveProject(livre).then(oublierPassage);
+        setActiveProjectId(livre.id);
+      }
+      setProjects(livre ? [livre, ...loaded.filter((p) => p.id !== livre.id)] : loaded);
+      setActiveId(livre ? livre.id : savedActiveId);
       setStorageReady(true);
     });
     return () => {
@@ -210,6 +219,7 @@ export default function App() {
 
   return (
     <div className="min-h-screen flex flex-col overflow-x-clip bg-[#f6ecd6] dark:bg-[#1a110a] text-[#2a1a0f] dark:text-[#f1e6cf]">
+      {storageReady && <BandeauSaga tome={tomeDeSaga(activeProject)} />}
       <CleGemini />
 
       {/* 7-Step Progress Bar & Local Book Manager */}
