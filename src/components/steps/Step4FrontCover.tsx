@@ -14,6 +14,10 @@ import {
 import { COVER_STYLE_PRESETS } from '../../data/seedBook';
 import type { BookProject, CoverVariant } from '../../types/book';
 import { requestCoverImage, requestEditCover } from '../../utils/api';
+import { useCleGemini } from '../../hooks/useCleGemini';
+import { AiNote } from '../AiNote';
+import { CropDialog } from '../CropDialog';
+import { TypoCoverPanel } from '../TypoCoverPanel';
 
 const QUICK_RETOUCHES = [
   'Garde une version plus épurée avec davantage de ciel calme',
@@ -46,6 +50,8 @@ export const Step4FrontCover: React.FC<Step4FrontCoverProps> = ({
   const [isGenerating, setIsGenerating] = useState(false);
   const [isEditing, setIsEditing] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [cropping, setCropping] = useState<{ src: string; name: string } | null>(null);
+  const { aiOk } = useCleGemini();
   const uploadInputRef = useRef<HTMLInputElement | null>(null);
 
   const handleUploadCoverImage = (event: React.ChangeEvent<HTMLInputElement>) => {
@@ -63,23 +69,37 @@ export const Step4FrontCover: React.FC<Step4FrontCoverProps> = ({
     setErrorMessage(null);
     const reader = new FileReader();
     reader.onload = () => {
-      const dataUrl = typeof reader.result === 'string' ? reader.result : '';
-      if (!dataUrl) return;
-      const uploaded: CoverVariant = {
-        id: `cov-upload-${Date.now()}`,
-        styleLabel: 'Image importée',
-        promptNote: file.name,
-        imageUrl: dataUrl,
-        createdAt: new Date().toISOString(),
-        role: project.covers.length === 0 ? 'primary' : 'none',
-        showSubtitle: Boolean(project.subtitle.trim()),
-        typographyTheme: 'dark',
-      };
-      onUpdate({ covers: [uploaded, ...project.covers] });
-      setSelectedCoverId(uploaded.id);
-      onNotify('Image de couverture importée dans votre galerie.');
+      if (typeof reader.result === 'string') setCropping({ src: reader.result, name: file.name });
     };
     reader.readAsDataURL(file);
+  };
+
+  const addImported = (imageUrl: string) => {
+    const uploaded: CoverVariant = {
+      id: `cov-upload-${Date.now()}`,
+      styleLabel: 'Image importée',
+      promptNote: cropping?.name || '',
+      imageUrl,
+      createdAt: new Date().toISOString(),
+      role: 'primary',
+      showSubtitle: Boolean(project.subtitle.trim()),
+      typographyTheme: 'none',
+    };
+    onUpdate({ covers: [uploaded, ...project.covers.map((c) => (c.role === 'primary' ? { ...c, role: 'none' as const } : c))] });
+    setSelectedCoverId(uploaded.id);
+    setCropping(null);
+    onNotify('Votre image est la couverture principale.');
+  };
+
+  const useTypoCover = (cover: CoverVariant) => {
+    onUpdate({
+      covers: [
+        cover,
+        ...project.covers.filter((c) => c.id !== cover.id).map((c) => (c.role === 'primary' ? { ...c, role: 'none' as const } : c)),
+      ],
+    });
+    setSelectedCoverId(cover.id);
+    onNotify('Couverture typographique choisie.');
   };
 
   const selectedCover =
@@ -109,7 +129,7 @@ export const Step4FrontCover: React.FC<Step4FrontCoverProps> = ({
 
       const newCover: CoverVariant = {
         id: `cov-${Date.now()}`,
-        styleLabel: preset.label,
+        styleLabel: `IA · ${preset.label}`,
         promptNote: customNotes.trim() || preset.description,
         imageUrl,
         createdAt: new Date().toISOString(),
@@ -159,7 +179,7 @@ export const Step4FrontCover: React.FC<Step4FrontCoverProps> = ({
 
       const edited: CoverVariant = {
         id: `cov-edit-${Date.now()}`,
-        styleLabel: `${selectedCover.styleLabel} (retouchée)`,
+        styleLabel: `IA · ${selectedCover.styleLabel.replace(/^IA · /, '')} (retouchée)`,
         promptNote: instruction,
         imageUrl,
         createdAt: new Date().toISOString(),
@@ -243,12 +263,16 @@ export const Step4FrontCover: React.FC<Step4FrontCoverProps> = ({
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
         {/* Left: Style Generator + Iterative Retouch */}
         <div className="lg:col-span-7 space-y-6">
+          <TypoCoverPanel project={project} onUse={useTypoCover} />
+          {cropping && <CropDialog src={cropping.src} onCancel={() => setCropping(null)} onDone={addImported} />}
+          <AiNote />
+
           {/* Style Generator */}
           <section className="bg-white dark:bg-[#2a1a0f] border border-slate-200 dark:border-slate-800 rounded-2xl p-6 space-y-5">
             <div className="flex items-center gap-2">
               <Palette size={18} className="text-[#7a5a2c] dark:text-indigo-400" aria-hidden="true" />
               <h2 className="font-serif-book text-xl font-semibold text-slate-950 dark:text-white">
-                Générer une nouvelle piste visuelle
+                Image générée par IA, ou votre image
               </h2>
             </div>
 
@@ -300,7 +324,7 @@ export const Step4FrontCover: React.FC<Step4FrontCoverProps> = ({
               <button
                 type="button"
                 onClick={handleGenerateCover}
-                disabled={isGenerating}
+                disabled={isGenerating || !aiOk}
                 className="inline-flex items-center gap-2 px-6 py-3.5 rounded-xl bg-[#4a2f1b] hover:bg-[#4a3b28] dark:bg-indigo-600 dark:hover:bg-indigo-500 text-white font-semibold disabled:opacity-60 cursor-pointer"
               >
                 {isGenerating ? (
@@ -332,7 +356,7 @@ export const Step4FrontCover: React.FC<Step4FrontCoverProps> = ({
             </div>
 
             <p className="text-xs text-slate-500 dark:text-slate-400">
-              Illustrations éditoriales générées avec le modèle Gemini compatible clé gratuite (ou importez directement votre photo/dessin).
+              Les images « IA » sont générées par Gemini. Votre image importée reste sur votre appareil : vérifiez que vous en avez les droits.
             </p>
           </section>
 
@@ -373,7 +397,7 @@ export const Step4FrontCover: React.FC<Step4FrontCoverProps> = ({
                 <button
                   type="button"
                   onClick={() => handleRetouchCover()}
-                  disabled={isEditing || !retouchInstruction.trim()}
+                  disabled={isEditing || !aiOk || !retouchInstruction.trim()}
                   className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-[#7a5a2c] hover:bg-[#5f4521] text-white font-semibold text-sm disabled:opacity-45 cursor-pointer shrink-0"
                 >
                   {isEditing ? (
@@ -390,7 +414,7 @@ export const Step4FrontCover: React.FC<Step4FrontCoverProps> = ({
                   <button
                     key={suggestion}
                     type="button"
-                    disabled={isEditing}
+                    disabled={isEditing || !aiOk}
                     onClick={() => handleRetouchCover(suggestion)}
                     className="px-3 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 text-xs font-medium text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 disabled:opacity-50 cursor-pointer"
                   >
@@ -549,7 +573,7 @@ export const Step4FrontCover: React.FC<Step4FrontCoverProps> = ({
             <div className="aspect-[3/4] max-w-[320px] mx-auto rounded-xl border border-dashed border-slate-300 dark:border-slate-700 flex flex-col items-center justify-center text-center p-6 text-slate-500 dark:text-slate-400">
               <ImageIcon size={32} className="mb-3 opacity-60" aria-hidden="true" />
               <p className="text-sm">
-                Générez votre première piste graphique à gauche pour visualiser votre couverture.
+                Choisissez « Utiliser cette couverture » ou importez votre image. Sans choix, l’export crée une couverture avec votre titre.
               </p>
             </div>
           )}

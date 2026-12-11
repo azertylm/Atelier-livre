@@ -1,3 +1,13 @@
+@import "@fontsource/fraunces/400.css";
+@import "@fontsource/fraunces/400-italic.css";
+@import "@fontsource/fraunces/600.css";
+@import "@fontsource/fraunces/700.css";
+@import "@fontsource/plus-jakarta-sans/400.css";
+@import "@fontsource/plus-jakarta-sans/500.css";
+@import "@fontsource/plus-jakarta-sans/600.css";
+@import "@fontsource/plus-jakarta-sans/700.css";
+@import "@fontsource/ibm-plex-mono/400.css";
+@import "@fontsource/ibm-plex-mono/500.css";
 @import "tailwindcss";
 @custom-variant dark (&:where(.dark, .dark *));
 
@@ -108,4 +118,34 @@
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
   }
+}
+
+/* Pendant la saisie, rien ne vient recouvrir le texte (messages, Octet, invitations).
+   Le retour est retardé : sinon l'élément réapparaît sous le doigt et « avale » l'appui sur un bouton. */
+:is(.al-toast, .ab-octet, #ab-installer, .abt-retour) {
+  transition: visibility 0s linear 0.6s;
+}
+body:has(textarea:focus, input[type='text']:focus, input:not([type]):focus, input[type='email']:focus, input[type='password']:focus) :is(.al-toast, .ab-octet, #ab-installer, .abt-retour) {
+  visibility: hidden !important;
+  transition: none;
+}
+
+/* Les 7 étapes défilent : un fondu à droite le montre. */
+@media (max-width: 640px) {
+  .al-steps {
+    mask-image: linear-gradient(to right, #000 88%, transparent);
+  }
+}
+
+/* Sur téléphone : une seule ligne par barre (46 px puis 54 px), tous les boutons restent visibles. */
+@media (max-width: 480px) {
+  html #ab-barres .ab-eco { flex-wrap: nowrap; height: 46px; }
+  html #ab-barres .ab-eco__droite { flex-wrap: nowrap; }
+  html #ab-barres .ab-bar { flex-wrap: nowrap; height: 54px; min-height: 0; padding: 0 8px; gap: 5px; }
+  html #ab-barres .ab-bar__titres { flex: 1 1 0; min-width: 0; }
+  html #ab-barres .ab-bar__nom { font-size: 14.5px; }
+  html #ab-barres .ab-bar__sous { font-size: 9px; }
+  html #ab-barres .ab-bar__actions { flex: 0 0 auto; flex-wrap: nowrap; gap: 3px; }
+  html #ab-barres .ab-pico { min-width: 34px; width: 34px; height: 36px; padding: 0; }
+  html #ab-barres .ab-pico--big { width: 42px; min-width: 42px; font-size: 12px; gap: 2px; }
 }

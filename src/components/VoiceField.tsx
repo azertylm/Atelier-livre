@@ -85,6 +85,8 @@ export const VoiceField: React.FC<VoiceFieldProps> = ({
           onChange={(e) => onChange(e.target.value)}
           placeholder={placeholder}
           required={required}
+          lang="fr"
+          spellCheck
           className={`${inputClasses} resize-y`}
         />
       ) : (
@@ -95,6 +97,8 @@ export const VoiceField: React.FC<VoiceFieldProps> = ({
           onChange={(e) => onChange(e.target.value)}
           placeholder={placeholder}
           required={required}
+          lang="fr"
+          spellCheck
           className={inputClasses}
         />
       )}

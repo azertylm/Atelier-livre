@@ -3,6 +3,7 @@ import { ArrowLeft, ArrowRight, BookMarked } from 'lucide-react';
 import type { BookProject } from '../../types/book';
 import { countWords } from '../../utils/bookLogic';
 import { VoiceField } from '../VoiceField';
+import { duplicatedChapters, layoutOf, PAGE_FORMATS, type PageFormat } from '../../utils/manuscript';
 
 interface Step6BookMatterProps {
   project: BookProject;
@@ -21,6 +22,8 @@ export const Step6BookMatter: React.FC<Step6BookMatterProps> = ({
     onUpdate({ matter: { ...project.matter, ...patch } });
   };
 
+  const layout = layoutOf(project.matter);
+  const duplicated = duplicatedChapters(project.chapters);
   const shortDraftChaptersCount = project.chapters.filter((ch) => countWords(ch.shortDraft) > 0).length;
 
   return (
@@ -42,6 +45,27 @@ export const Step6BookMatter: React.FC<Step6BookMatterProps> = ({
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
         {/* Left: Configuration Forms */}
         <div className="lg:col-span-7 space-y-6">
+          <section className="bg-white dark:bg-[#2a1a0f] border border-slate-200 dark:border-slate-800 rounded-2xl p-6 space-y-3">
+            <h2 className="font-serif-book text-xl font-semibold">Taille du livre imprimé</h2>
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-sm font-semibold">
+              {[
+                { label: 'Format', value: layout.format, set: (v: string) => updateMatter({ pageFormat: v as PageFormat }), options: Object.entries(PAGE_FORMATS).map(([k, f]) => [k, f.label]) },
+                { label: 'Taille des lettres', value: String(layout.fontSize), set: (v: string) => updateMatter({ fontSize: Number(v) }), options: [['10', 'Petite (10 pt)'], ['11', 'Normale (11 pt)'], ['12', 'Confortable (12 pt)'], ['14', 'Grande (14 pt)']] },
+                { label: 'Interligne', value: String(layout.lineHeight), set: (v: string) => updateMatter({ lineHeight: Number(v) }), options: [['1.35', 'Serré'], ['1.5', 'Normal'], ['1.7', 'Aéré']] },
+              ].map((field) => (
+                <label key={field.label} className="block min-w-0">
+                  {field.label}
+                  <select value={field.value} onChange={(e) => field.set(e.target.value)} className="mt-1 w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#1a110a] px-2 py-2">
+                    {field.options.map(([v, l]) => (
+                      <option key={v} value={v}>{l}</option>
+                    ))}
+                  </select>
+                </label>
+              ))}
+            </div>
+            <p className="text-xs text-slate-600 dark:text-slate-400">Police : Georgia. Ces choix changent le nombre de pages.</p>
+          </section>
+
           {/* Page de garde */}
           <section className="bg-white dark:bg-[#2a1a0f] border border-slate-200 dark:border-slate-800 rounded-2xl p-6 space-y-5">
             <h2 className="font-serif-book text-xl font-semibold text-slate-950 dark:text-white">
@@ -160,6 +184,11 @@ export const Step6BookMatter: React.FC<Step6BookMatterProps> = ({
                       ? `${shortDraftChaptersCount} chapitre(s) du premier jet seront ajoutés automatiquement en fin d’ouvrage.`
                       : 'Aucun premier jet rédigé pour l’instant à l’étape 2.'}
                   </span>
+                  {project.matter.includeShortDraftAppendix && duplicated > 0 && (
+                    <span role="alert" className="block text-sm font-semibold text-rose-700 dark:text-rose-400">
+                      Attention : votre livre contiendra le texte deux fois ({duplicated} chapitre(s) identiques).
+                    </span>
+                  )}
                 </span>
               </label>
             </div>

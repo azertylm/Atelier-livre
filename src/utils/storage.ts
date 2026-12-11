@@ -1,9 +1,13 @@
 import type { BookProject } from '../types/book';
 import { createSeedBookProject } from '../data/seedBook';
 import { validateImportedProjects } from './bookLogic';
+import { stripFakePublishing } from './manuscript';
 
 const DB_NAME = 'atelier-livre-alphabette-db';
-const DB_VERSION = 1;
+const DB_VERSION = 2;
+const HISTORY = 'history';
+const HISTORY_MAX = 10;
+const HISTORY_DELAY_MS = 5 * 60 * 1000;
 const STORE_NAME = 'projects';
 const ACTIVE_PROJECT_KEY = 'atelier_livre_active_project_id';
 
@@ -18,6 +22,9 @@ function openDatabase(): Promise<IDBDatabase> {
       const db = request.result;
       if (!db.objectStoreNames.contains(STORE_NAME)) {
         db.createObjectStore(STORE_NAME, { keyPath: 'id' });
+      }
+      if (!db.objectStoreNames.contains(HISTORY)) {
+        db.createObjectStore(HISTORY, { keyPath: 'key', autoIncrement: true }).createIndex('bookId', 'bookId');
       }
     };
     request.onsuccess = () => resolve(request.result);
@@ -44,6 +51,8 @@ export async function loadAllProjects(): Promise<{ projects: BookProject[]; acti
       return { projects: [seed], activeId: seed.id };
     }
 
+    // Anciennes sauvegardes : on retire les ISBN et prix inventés.
+    projects.forEach((p) => { if (p.backCover) p.backCover = stripFakePublishing(p.backCover); });
     projects.sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
     const storedActive = localStorage.getItem(ACTIVE_PROJECT_KEY);
     const activeId =
@@ -139,4 +148,52 @@ export function exportProjectsBackupJson(projects: BookProject[]): void {
   });
   const dateTag = new Date().toISOString().slice(0, 10);
   triggerFileDownload(blob, `atelier-livre-sauvegarde-${dateTag}.json`);
+}
+
+export interface Snapshot {
+  key?: number;
+  bookId: string;
+  savedAt: string;
+  project: BookProject;
+}
+
+const lastSnapshot = new Map<string, number>();
+
+export async function listSnapshots(bookId: string): Promise<Snapshot[]> {
+  try {
+    const db = await openDatabase();
+    const rows = await new Promise<Snapshot[]>((resolve, reject) => {
+      const req = db.transaction(HISTORY, 'readonly').objectStore(HISTORY).index('bookId').getAll(bookId);
+      req.onsuccess = () => resolve(req.result as Snapshot[]);
+      req.onerror = () => reject(req.error);
+    });
+    db.close();
+    return rows.sort((a, b) => b.savedAt.localeCompare(a.savedAt));
+  } catch {
+    return [];
+  }
+}
+
+/** Garde une copie datée du livre (au plus une toutes les 5 minutes, sauf si « force »), 10 au maximum. */
+export async function takeSnapshot(project: BookProject, force = false): Promise<void> {
+  const now = Date.now();
+  if (!force && now - (lastSnapshot.get(project.id) || 0) < HISTORY_DELAY_MS) return;
+  lastSnapshot.set(project.id, now);
+  try {
+    const db = await openDatabase();
+    await new Promise<void>((resolve, reject) => {
+      const tx = db.transaction(HISTORY, 'readwrite');
+      tx.objectStore(HISTORY).add({ bookId: project.id, savedAt: new Date(now).toISOString(), project });
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => reject(tx.error);
+    });
+    const old = (await listSnapshots(project.id)).slice(HISTORY_MAX);
+    if (old.length) {
+      const tx = db.transaction(HISTORY, 'readwrite');
+      old.forEach((s) => tx.objectStore(HISTORY).delete(s.key!));
+    }
+    db.close();
+  } catch {
+    // L'historique est un confort : la sauvegarde principale ne dépend pas de lui.
+  }
 }

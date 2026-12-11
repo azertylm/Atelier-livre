@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { BandeauSaga } from './components/BandeauSaga';
 import { CleGemini } from './components/CleGemini';
+import { HistoryDialog } from './components/HistoryDialog';
+import { OctetAide } from './components/OctetAide';
 import { WorkflowStepper } from './components/WorkflowStepper';
 import { Step1Spark } from './components/steps/Step1Spark';
 import { Step2ShortDraft } from './components/steps/Step2ShortDraft';
@@ -17,7 +19,9 @@ import {
   loadAllProjects,
   saveProject,
   setActiveProjectId,
+  takeSnapshot,
 } from './utils/storage';
+import { refreshTypoCovers } from './utils/typoCover';
 import { lirePassage, livreDepuisPassage, oublierPassage, tomeDeSaga } from './utils/saga';
 
 const DARK_MODE_KEY = 'alphabette_dark_mode_v1';
@@ -45,6 +49,7 @@ export default function App() {
   });
 
   const [simpleMode, setSimpleMode] = useState(false);
+  const [historyOpen, setHistoryOpen] = useState(false);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const toastTimerRef = useRef<number | null>(null);
 
@@ -127,11 +132,11 @@ export default function App() {
       setProjects((prev) =>
         prev.map((proj) => {
           if (proj.id !== activeProject.id) return proj;
-          const updated: BookProject = {
-            ...proj,
-            ...patch,
-            updatedAt: new Date().toISOString(),
-          };
+          // Copie datée de l'état d'avant (au plus une toutes les 5 minutes).
+          const changesContent = Object.keys(patch).some((k) => k !== 'currentStep' && k !== 'activeChapterIndex');
+          if (changesContent) void takeSnapshot(proj);
+          let updated: BookProject = { ...proj, ...patch, updatedAt: new Date().toISOString() };
+          if ('title' in patch || 'subtitle' in patch || 'authorName' in patch) updated = refreshTypoCovers(updated);
           void saveProject(updated);
           return updated;
         })
@@ -167,6 +172,22 @@ export default function App() {
     notify('Sauvegarde complète (.json) téléchargée.');
   }, [projects, notify]);
 
+  const projectsRef = useRef(projects);
+  projectsRef.current = projects;
+
+  const handleRestoreVersion = useCallback(
+    async (version: BookProject) => {
+      const current = projectsRef.current.find((p) => p.id === version.id);
+      if (current) await takeSnapshot(current, true);
+      const restored = { ...version, updatedAt: new Date().toISOString() };
+      await saveProject(restored);
+      setProjects((prev) => prev.map((p) => (p.id === restored.id ? restored : p)));
+      setHistoryOpen(false);
+      notify('Version restaurée.');
+    },
+    [notify]
+  );
+
   const handleImportBackup = useCallback(
     (file: File) => {
       const reader = new FileReader();
@@ -175,9 +196,20 @@ export default function App() {
           const parsed = JSON.parse(String(reader.result || ''));
           const imported = validateImportedProjects(parsed);
           if (!imported) {
-            notify('Fichier JSON non reconnu comme sauvegarde Atelier Livre.');
+            notify('Ce fichier n’est pas une sauvegarde Atelier Livre. Choisissez le fichier .json téléchargé avec « Sauvegarde .json ».');
             return;
           }
+          const existing = new Map(projectsRef.current.map((p) => [p.id, p]));
+          const replaced = imported.filter((p) => existing.has(p.id));
+          if (
+            replaced.length &&
+            !window.confirm(
+              `Cette sauvegarde va remplacer ${replaced.map((p) => `« ${existing.get(p.id)!.title || 'Sans titre'} »`).join(', ')} déjà présent sur cet appareil. La version actuelle sera gardée dans « Versions ». Continuer ?`
+            )
+          ) {
+            return;
+          }
+          for (const proj of replaced) await takeSnapshot(existing.get(proj.id)!, true);
           for (const proj of imported) {
             await saveProject(proj);
           }
@@ -201,7 +233,7 @@ export default function App() {
             notify(`${imported.length} projets importés avec succès.`);
           }
         } catch {
-          notify('Impossible de lire ce fichier de sauvegarde JSON.');
+          notify('Fichier illisible ou abîmé. Vos livres actuels n’ont pas changé.');
         }
       };
       reader.readAsText(file);
@@ -233,17 +265,23 @@ export default function App() {
         onCreateProject={handleCreateProject}
         onExportBackup={handleExportBackup}
         onImportBackup={handleImportBackup}
+        onOpenHistory={() => setHistoryOpen(true)}
       />
+      {historyOpen && (
+        <HistoryDialog project={activeProject} onRestore={handleRestoreVersion} onClose={() => setHistoryOpen(false)} />
+      )}
 
       {/* Main Workshop Canvas — Isolated BIG mode scaling */}
       <main
-        className={`flex-1 w-full max-w-6xl mx-auto px-4 sm:px-6 py-8 sm:py-10 ${
+        className={`flex-1 w-full max-w-6xl mx-auto px-4 sm:px-6 py-5 sm:py-10 ${
           bigMode ? 'atelier-big-mode' : ''
         }`}
         data-ready={storageReady ? 'true' : 'false'}
       >
+        <OctetAide step={activeProject.currentStep} />
         {activeProject.currentStep === 1 && (
           <Step1Spark
+            key={activeProject.id}
             project={activeProject}
             onUpdate={handleUpdateProject}
             onNextStep={() => handleSelectStep(2)}
@@ -253,6 +291,7 @@ export default function App() {
 
         {activeProject.currentStep === 2 && (
           <Step2ShortDraft
+            key={activeProject.id}
             project={activeProject}
             onUpdate={handleUpdateProject}
             onPrevStep={() => handleSelectStep(1)}
@@ -263,6 +302,7 @@ export default function App() {
 
         {activeProject.currentStep === 3 && (
           <Step3LiteraryEdition
+            key={activeProject.id}
             project={activeProject}
             onUpdate={handleUpdateProject}
             onPrevStep={() => handleSelectStep(2)}
@@ -273,6 +313,7 @@ export default function App() {
 
         {activeProject.currentStep === 4 && (
           <Step4FrontCover
+            key={activeProject.id}
             project={activeProject}
             onUpdate={handleUpdateProject}
             onPrevStep={() => handleSelectStep(3)}
@@ -283,6 +324,7 @@ export default function App() {
 
         {activeProject.currentStep === 5 && (
           <Step5BackCover
+            key={activeProject.id}
             project={activeProject}
             onUpdate={handleUpdateProject}
             onPrevStep={() => handleSelectStep(4)}
@@ -293,6 +335,7 @@ export default function App() {
 
         {activeProject.currentStep === 6 && (
           <Step6BookMatter
+            key={activeProject.id}
             project={activeProject}
             onUpdate={handleUpdateProject}
             onPrevStep={() => handleSelectStep(5)}
@@ -302,6 +345,7 @@ export default function App() {
 
         {activeProject.currentStep === 7 && (
           <Step7Export
+            key={activeProject.id}
             project={activeProject}
             stats={stats}
             onUpdate={handleUpdateProject}
@@ -331,9 +375,12 @@ export default function App() {
         <div
           role="status"
           aria-live="polite"
-          className="no-print fixed bottom-5 right-5 z-50 max-w-sm rounded-xl bg-[#4a2f1b] dark:bg-indigo-600 text-white px-4 py-3 text-sm font-medium shadow-xl border border-white/10"
+          className="al-toast no-print fixed bottom-3 left-3 right-3 sm:left-auto z-50 sm:max-w-sm flex items-start gap-2 rounded-xl bg-[#4a2f1b] dark:bg-indigo-600 text-white px-4 py-3 text-sm font-medium shadow-xl border border-white/10"
         >
-          {toastMessage}
+          <span className="flex-1">{toastMessage}</span>
+          <button type="button" onClick={() => setToastMessage(null)} aria-label="Fermer le message" className="w-7 h-7 shrink-0 cursor-pointer">
+            ✕
+          </button>
         </div>
       )}
     </div>

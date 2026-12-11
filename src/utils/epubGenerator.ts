@@ -7,6 +7,8 @@ import {
   sanitizeFilename,
   splitParagraphs,
 } from './bookLogic';
+import { chapterBody, isValidIsbn } from './manuscript';
+import { exportCover } from './typoCover';
 
 export interface ResolvedBinaryAsset {
   bytes: Uint8Array;
@@ -114,10 +116,10 @@ export async function resolveImageAsset(src: string): Promise<ResolvedBinaryAsse
   return undefined;
 }
 
-function xhtmlDocument(title: string, bodyContent: string, extraBodyClass = ''): string {
+function xhtmlDocument(title: string, bodyContent: string, extraBodyClass = '', lang = 'fr'): string {
   return `<?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE html>
-<html xmlns="http://www.w3.org/1999/xhtml" xmlns:epub="http://www.idpf.org/2007/ops" xml:lang="fr" lang="fr">
+<html xmlns="http://www.w3.org/1999/xhtml" xmlns:epub="http://www.idpf.org/2007/ops" xml:lang="${lang}" lang="${lang}">
 <head>
   <meta charset="UTF-8" />
   <title>${escapeXml(title)}</title>
@@ -365,6 +367,7 @@ function renderLiteraryParagraphsXml(text: string): string {
 
 export function buildEpubZip(project: BookProject, assets: EpubAssets = {}): JSZip {
   const zip = new JSZip();
+  const lang = /^[a-z]{2}$/.test(project.language || '') ? project.language! : 'fr';
 
   // 1. Mandatory uncompressed mimetype as very first entry
   zip.file('mimetype', 'application/epub+zip', { compression: 'STORE' });
@@ -479,7 +482,7 @@ export function buildEpubZip(project: BookProject, assets: EpubAssets = {}): JSZ
   <p>${escapeXml(authorName)}</p>
   <p>${escapeXml(legalText)}</p>
   ${
-    project.backCover.isbnPlaceholder.trim()
+    isValidIsbn(project.backCover.isbnPlaceholder)
       ? `<p>ISBN : ${escapeXml(project.backCover.isbnPlaceholder.trim())}</p>`
       : ''
   }
@@ -497,7 +500,7 @@ export function buildEpubZip(project: BookProject, assets: EpubAssets = {}): JSZ
     const num = String(index + 1).padStart(2, '0');
     const id = `chapter-${num}`;
     const href = `${id}.xhtml`;
-    const bodyText = chapter.literaryText.trim() || chapter.shortDraft.trim() || chapter.summary.trim();
+    const bodyText = chapterBody(chapter);
     const rendered = renderLiteraryParagraphsXml(bodyText);
     const paragraphsHtml = rendered || `<p class="prose first"><em>Chapitre en cours d'écriture.</em></p>`;
 
@@ -510,7 +513,7 @@ export function buildEpubZip(project: BookProject, assets: EpubAssets = {}): JSZ
   ${paragraphsHtml}
 </section>`;
 
-    zip.file(`OEBPS/${href}`, xhtmlDocument(chapter.title || `Chapitre ${index + 1}`, chHtml));
+    zip.file(`OEBPS/${href}`, xhtmlDocument(chapter.title || `Chapitre ${index + 1}`, chHtml, '', lang));
     manifestEntries.push(`<item id="${id}" href="${href}" media-type="application/xhtml+xml"/>`);
     spineItems.push({
       id,
@@ -611,7 +614,14 @@ export function buildEpubZip(project: BookProject, assets: EpubAssets = {}): JSZ
   }
   <div class="back-cover-meta">
     <span>${escapeXml(project.backCover.publisherName || 'Éditions Indépendantes')}</span>
-    <span>ISBN ${escapeXml(project.backCover.isbnPlaceholder || '')} · ${escapeXml(project.backCover.priceTtc || '')}</span>
+    <span>${escapeXml(
+      [
+        isValidIsbn(project.backCover.isbnPlaceholder) ? `ISBN ${project.backCover.isbnPlaceholder.trim()}` : '',
+        project.backCover.priceTtc.trim(),
+      ]
+        .filter(Boolean)
+        .join(' · ')
+    )}</span>
   </div>
 </section>`
     )
@@ -682,12 +692,12 @@ ${navPoints}
   zip.file(
     'OEBPS/content.opf',
     `<?xml version="1.0" encoding="UTF-8"?>
-<package xmlns="http://www.idpf.org/2007/opf" version="3.0" unique-identifier="BookId" xml:lang="fr">
+<package xmlns="http://www.idpf.org/2007/opf" version="3.0" unique-identifier="BookId" xml:lang="${lang}">
   <metadata xmlns:dc="http://purl.org/dc/elements/1.1/">
     <dc:identifier id="BookId">${escapeXml(bookUid)}</dc:identifier>
     <dc:title>${escapeXml(bookTitle)}</dc:title>
     <dc:creator>${escapeXml(authorName)}</dc:creator>
-    <dc:language>fr</dc:language>
+    <dc:language>${lang}</dc:language>
     <dc:subject>${escapeXml(project.genre || 'Littérature')}</dc:subject>
     <dc:description>${escapeXml(project.backCover.blurbText || project.rawIdea || bookTitle)}</dc:description>
     <meta property="dcterms:modified">${modifiedIso}</meta>
@@ -706,11 +716,8 @@ ${spineRefs}
 }
 
 export async function generateEpubBlob(project: BookProject): Promise<{ blob: Blob; filename: string }> {
-  const primaryCover =
-    project.covers.find((c) => c.role === 'primary') || project.covers[0];
-
   const [frontCover, backCover] = await Promise.all([
-    primaryCover ? resolveImageAsset(primaryCover.imageUrl) : Promise.resolve(undefined),
+    resolveImageAsset(exportCover(project).imageUrl),
     project.backCover.imageUrl ? resolveImageAsset(project.backCover.imageUrl) : Promise.resolve(undefined),
   ]);
 

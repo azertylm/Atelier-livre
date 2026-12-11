@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   ArrowLeft,
   ArrowRight,
@@ -14,6 +14,11 @@ import type { BookProject } from '../../types/book';
 import { requestLiteraryChapter } from '../../utils/api';
 import { countWords } from '../../utils/bookLogic';
 import { VoiceField } from '../VoiceField';
+import { useCleGemini } from '../../hooks/useCleGemini';
+import { adoptValidatedDrafts, resumeDraft, wouldOverwrite } from '../../utils/manuscript';
+import { AiNote } from '../AiNote';
+import { ChapterFileButton } from '../ManuscriptImport';
+import { ReadAloud } from '../ReadAloud';
 
 interface Step3LiteraryEditionProps {
   project: BookProject;
@@ -37,7 +42,32 @@ export const Step3LiteraryEdition: React.FC<Step3LiteraryEditionProps> = ({
   const [customGuidance, setCustomGuidance] = useState('');
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
+  const { aiOk } = useCleGemini();
+
+  // À l'entrée : les premiers jets validés deviennent la base de la grande édition.
+  useEffect(() => {
+    const { chapters, count } = adoptValidatedDrafts(project.chapters);
+    if (!count) return;
+    onUpdate({ chapters, matter: { ...project.matter, includeShortDraftAppendix: false } });
+    onNotify(`${count} chapitre(s) repris de votre premier jet.`);
+    // Une seule fois par arrivée sur l'étape.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   if (!activeChapter) return null;
+
+  const resumeOne = () => {
+    if (wouldOverwrite(activeChapter) && !window.confirm('Remplacer votre texte d’édition par le premier jet ? Vos retouches de ce chapitre seront perdues.')) return;
+    updateActiveChapter(resumeDraft(activeChapter));
+    onNotify(`Premier jet repris pour le chapitre ${activeIdx + 1}.`);
+  };
+
+  const resumeAll = () => {
+    const changed = project.chapters.filter(wouldOverwrite).length;
+    if (changed && !window.confirm(`${changed} chapitre(s) ont été retravaillés. Les remplacer par le premier jet ?`)) return;
+    onUpdate({ chapters: project.chapters.map(resumeDraft) });
+    onNotify('Premier jet repris pour tout le livre.');
+  };
 
   const updateActiveChapter = (patch: Partial<typeof activeChapter>) => {
     const next = project.chapters.map((ch, idx) => (idx === activeIdx ? { ...ch, ...patch } : ch));
@@ -46,6 +76,7 @@ export const Step3LiteraryEdition: React.FC<Step3LiteraryEditionProps> = ({
 
   const handleGenerateChapter = async () => {
     setErrorMessage(null);
+    if (activeChapter.literaryText.trim() && !window.confirm('L’IA va remplacer le texte actuel de ce chapitre. Continuer ?')) return;
     setIsGenerating(true);
     try {
       const previousContext = project.chapters
@@ -180,6 +211,21 @@ export const Step3LiteraryEdition: React.FC<Step3LiteraryEditionProps> = ({
         </div>
       </header>
 
+      <div className="space-y-3">
+        <p className="rounded-xl border border-[#7a5a2c]/40 px-4 py-3 text-sm">
+          Repris de votre premier jet, modifiez librement, l’original reste en annexe si vous le gardez.
+        </p>
+        <div className="flex flex-wrap gap-2">
+          <button type="button" onClick={resumeOne} disabled={!activeChapter.shortDraft.trim()} className="min-h-11 px-4 rounded-xl border border-slate-300 dark:border-slate-700 text-sm font-semibold disabled:opacity-40 cursor-pointer">
+            Reprendre le premier jet (ce chapitre)
+          </button>
+          <button type="button" onClick={resumeAll} disabled={!project.chapters.some((c) => c.shortDraft.trim())} className="min-h-11 px-4 rounded-xl border border-slate-300 dark:border-slate-700 text-sm font-semibold disabled:opacity-40 cursor-pointer">
+            Reprendre tout le livre
+          </button>
+        </div>
+        <AiNote />
+      </div>
+
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
         {/* Chapter Selector */}
         <aside className="lg:col-span-4 space-y-2" aria-label="Chapitres de la grande édition">
@@ -296,7 +342,7 @@ export const Step3LiteraryEdition: React.FC<Step3LiteraryEditionProps> = ({
                 <button
                   type="button"
                   onClick={handleGenerateChapter}
-                  disabled={isGenerating}
+                  disabled={isGenerating || !aiOk}
                   className="inline-flex items-center justify-center gap-2 px-5 py-3.5 rounded-xl border border-slate-300 dark:border-slate-700 font-semibold text-slate-900 dark:text-white hover:bg-slate-100 dark:hover:bg-slate-800 disabled:opacity-60 cursor-pointer"
                 >
                   {isGenerating ? (
@@ -350,7 +396,7 @@ export const Step3LiteraryEdition: React.FC<Step3LiteraryEditionProps> = ({
                 <button
                   type="button"
                   onClick={handleGenerateChapter}
-                  disabled={isGenerating}
+                  disabled={isGenerating || !aiOk}
                   className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-[#4a2f1b] hover:bg-[#4a3b28] dark:bg-indigo-600 dark:hover:bg-indigo-500 text-white font-semibold text-sm disabled:opacity-60 cursor-pointer shrink-0"
                 >
                   {isGenerating ? (
@@ -362,8 +408,8 @@ export const Step3LiteraryEdition: React.FC<Step3LiteraryEditionProps> = ({
                     {isGenerating
                       ? 'Rédaction littéraire en cours…'
                       : chapterWords > 0
-                        ? 'Régénérer ce chapitre'
-                        : 'Rédiger la grande édition'}
+                        ? 'IA : réécrire ce chapitre'
+                        : 'IA : rédiger ce chapitre'}
                   </span>
                 </button>
               </div>
@@ -399,10 +445,15 @@ export const Step3LiteraryEdition: React.FC<Step3LiteraryEditionProps> = ({
                 label="Manuscrit du chapitre"
                 value={activeChapter.literaryText}
                 onChange={(literaryText) => updateActiveChapter({ literaryText })}
-                placeholder="Cliquez sur « Rédiger la grande édition » ou composez votre chapitre ici..."
+                placeholder="Écrivez ou collez ici votre chapitre..."
                 multiline
                 rows={16}
               />
+
+              <div className="flex flex-wrap items-start gap-3">
+                <ChapterFileButton current={activeChapter.literaryText} onText={(literaryText) => updateActiveChapter({ literaryText })} onNotify={onNotify} />
+                <ReadAloud key={activeChapter.id} text={activeChapter.literaryText} what={`chapitre ${activeIdx + 1}, ${activeChapter.title}`} />
+              </div>
 
               <div className="flex flex-wrap items-center justify-between gap-4 pt-4 border-t border-slate-200 dark:border-slate-800">
                 <span className="text-sm text-slate-600 dark:text-slate-400">

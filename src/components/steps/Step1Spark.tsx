@@ -14,6 +14,10 @@ import type { BookProject, Chapter } from '../../types/book';
 import { requestSparkProposal } from '../../utils/api';
 import { reorderChapters } from '../../utils/bookLogic';
 import { VoiceField } from '../VoiceField';
+import { useCleGemini } from '../../hooks/useCleGemini';
+import { chapterHasText, ensureChapterCount } from '../../utils/manuscript';
+import { AiNote } from '../AiNote';
+import { ManuscriptImport } from '../ManuscriptImport';
 
 interface Step1SparkProps {
   project: BookProject;
@@ -34,6 +38,7 @@ export const Step1Spark: React.FC<Step1SparkProps> = ({
   const [isGenerating, setIsGenerating] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [newThread, setNewThread] = useState('');
+  const { aiOk } = useCleGemini();
 
   const handleGenerateProposal = async () => {
     setErrorMessage(null);
@@ -41,6 +46,13 @@ export const Step1Spark: React.FC<Step1SparkProps> = ({
       setErrorMessage(
         'Décrivez au moins votre idée brute ou votre message central pour recevoir des propositions.'
       );
+      return;
+    }
+
+    if (
+      project.chapters.some(chapterHasText) &&
+      !window.confirm('Le plan proposé par l’IA remplacera vos chapitres, y compris leur texte. Continuer ?')
+    ) {
       return;
     }
 
@@ -121,6 +133,12 @@ export const Step1Spark: React.FC<Step1SparkProps> = ({
       onNotify('Un livre comporte au moins un chapitre.');
       return;
     }
+    if (
+      chapterHasText(project.chapters[index]) &&
+      !window.confirm(`Supprimer le chapitre ${index + 1} et tout son texte ?`)
+    ) {
+      return;
+    }
     const next = project.chapters.filter((_, i) => i !== index);
     onUpdate({
       chapters: next,
@@ -153,7 +171,12 @@ export const Step1Spark: React.FC<Step1SparkProps> = ({
           la leçon au lecteur : nous préparons des lieux, des visages et des fils rouges qui feront
           vivre vos idées de l’intérieur.
         </p>
+        <p className="rounded-xl border border-[#7a5a2c]/40 px-4 py-3 text-sm font-semibold">
+          Sans clé Gemini, vous pouvez écrire tout à la main et exporter un livre complet. L’IA est optionnelle.
+        </p>
       </header>
+
+      <ManuscriptImport project={project} onUpdate={onUpdate} onNotify={onNotify} />
 
       {/* Main Identity Form */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
@@ -263,7 +286,7 @@ export const Step1Spark: React.FC<Step1SparkProps> = ({
             <div className="flex flex-wrap items-center justify-between gap-4">
               <div className="flex items-center gap-3">
                 <label htmlFor="chapter-count" className="text-sm font-semibold text-slate-800 dark:text-slate-200">
-                  Nombre de chapitres à proposer :
+                  Nombre de chapitres :
                 </label>
                 <select
                   id="chapter-count"
@@ -271,7 +294,7 @@ export const Step1Spark: React.FC<Step1SparkProps> = ({
                   onChange={(e) => setChapterTargetCount(Number(e.target.value))}
                   className="rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#1a110a] px-3 py-2 text-sm font-mono-num"
                 >
-                  {[4, 5, 6, 8, 10].map((n) => (
+                  {[3, 4, 5, 6, 7, 8, 9, 10, 12, 15, 20].map((n) => (
                     <option key={n} value={n}>
                       {n} chapitres
                     </option>
@@ -281,8 +304,23 @@ export const Step1Spark: React.FC<Step1SparkProps> = ({
 
               <button
                 type="button"
+                disabled={chapterTargetCount <= project.chapters.length}
+                onClick={() => {
+                  const chapters = ensureChapterCount(project.chapters, chapterTargetCount);
+                  onUpdate({ chapters });
+                  onNotify(`${chapters.length - project.chapters.length} chapitre(s) vide(s) ajouté(s). Aucun texte supprimé.`);
+                }}
+                className="min-h-11 px-5 rounded-xl bg-[#7a2e22] text-white font-semibold disabled:opacity-50 cursor-pointer"
+              >
+                {chapterTargetCount <= project.chapters.length
+                  ? `Vous avez déjà ${project.chapters.length} chapitre(s)`
+                  : `Créer ${chapterTargetCount} chapitres`}
+              </button>
+
+              <button
+                type="button"
                 onClick={handleGenerateProposal}
-                disabled={isGenerating}
+                disabled={isGenerating || !aiOk}
                 className="inline-flex items-center gap-2 px-6 py-3.5 rounded-xl bg-[#4a2f1b] hover:bg-[#4a3b28] dark:bg-indigo-600 dark:hover:bg-indigo-500 text-white font-semibold transition-colors disabled:opacity-60 cursor-pointer"
               >
                 {isGenerating ? (
@@ -293,10 +331,12 @@ export const Step1Spark: React.FC<Step1SparkProps> = ({
                 <span>
                   {isGenerating
                     ? 'Préparation des titres et du plan…'
-                    : 'Proposer 3 titres et un plan détaillé'}
+                    : 'IA : proposer 3 titres et un plan'}
                 </span>
               </button>
             </div>
+
+            <AiNote />
 
             {errorMessage && (
               <p
@@ -327,11 +367,26 @@ export const Step1Spark: React.FC<Step1SparkProps> = ({
             <VoiceField
               id="book-subtitle"
               label="Sous-titre (optionnel)"
+              multiline
+              rows={2}
               value={project.subtitle}
               onChange={(subtitle) => onUpdate({ subtitle })}
               placeholder="Ex. Chroniques du phare sans horloge"
             />
           </div>
+
+          <label className="block text-sm font-semibold">
+            Langue du livre
+            <select
+              value={project.language || 'fr'}
+              onChange={(e) => onUpdate({ language: e.target.value })}
+              className="mt-1 w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#1a110a] px-3 py-2"
+            >
+              {[['fr', 'Français'], ['en', 'Anglais'], ['es', 'Espagnol'], ['it', 'Italien'], ['de', 'Allemand'], ['pt', 'Portugais']].map(([v, l]) => (
+                <option key={v} value={v}>{l}</option>
+              ))}
+            </select>
+          </label>
 
           {project.titleSuggestions.length > 0 && (
             <div className="space-y-3 pt-4 border-t border-slate-200 dark:border-slate-800">
