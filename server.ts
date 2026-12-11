@@ -33,6 +33,14 @@ function getAiClient(req?: Request): GoogleGenAI {
   });
 }
 
+/** PCM 16 bits mono → WAV (base64), pour les réponses sans en-tête. */
+function pcmToWav(base64: string, rate: number): string {
+  const pcm = atob(base64);
+  const le = (n: number, size: number) => Array.from({ length: size }, (_, i) => String.fromCharCode((n >>> (8 * i)) & 255)).join('');
+  const header = `RIFF${le(36 + pcm.length, 4)}WAVEfmt ${le(16, 4)}${le(1, 2)}${le(1, 2)}${le(rate, 4)}${le(rate * 2, 4)}${le(2, 2)}${le(16, 2)}data${le(pcm.length, 4)}`;
+  return btoa(header + pcm);
+}
+
 function asTrimmedString(value: unknown, maxLen = 8000): string {
   if (typeof value !== 'string') return '';
   return value.trim().slice(0, maxLen);
@@ -170,6 +178,39 @@ async function createServer() {
   });
 
   // Step 1: Propose 3 titles/subtitles + detailed chapter plan
+  // Voix unique Alphabette « Kore ». Sans clé ou en cas d'échec : { fallback: true }.
+  app.post('/api/alphabette/tts', async (req: Request, res: Response) => {
+    const text = asTrimmedString(req.body?.text, 3500);
+    const key = String(req.headers?.['x-gemini-api-key'] ?? '').trim() || process.env.GEMINI_API_KEY?.trim();
+    if (text && key) {
+      for (const model of ['gemini-3.8-flash-lite-tts', 'gemini-2.5-flash-preview-tts']) {
+        try {
+          const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
+            body: JSON.stringify({
+              contents: [{ role: 'user', parts: [{ text }] }],
+              generationConfig: {
+                responseModalities: ['AUDIO'],
+                speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: 'Kore' } } },
+              },
+            }),
+            signal: AbortSignal.timeout(14000),
+          });
+          if (!r.ok) continue;
+          const data: any = await r.json();
+          const audio = data?.candidates?.[0]?.content?.parts?.[0]?.inlineData;
+          if (!audio?.data) continue;
+          const rate = /rate=(\d+)/.exec(audio.mimeType || '')?.[1];
+          return res.json({ fallback: false, audioBase64: rate ? pcmToWav(audio.data, Number(rate)) : audio.data, mimeType: 'audio/wav' });
+        } catch {
+          // modèle suivant
+        }
+      }
+    }
+    res.json({ fallback: true, audioBase64: null });
+  });
+
   app.post('/api/gemini/spark', async (req: Request, res: Response) => {
     try {
       const rawIdea = asTrimmedString(req.body?.rawIdea, 4000);

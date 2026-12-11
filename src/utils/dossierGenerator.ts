@@ -6,6 +6,8 @@ import {
   isSafeImageSrc,
   splitParagraphs,
 } from './bookLogic';
+import { chapterBody, isValidIsbn, layoutOf } from './manuscript';
+import { exportCover } from './typoCover';
 
 function renderLiteraryParagraphsHtml(text: string): string {
   const paragraphs = splitParagraphs(text);
@@ -49,7 +51,7 @@ export async function buildPublisherDossierHtml(project: BookProject): Promise<s
   const title = project.title.trim() || 'Manuscrit sans titre';
   const author = project.authorName.trim() || 'Auteur indépendant';
 
-  const primaryCover = project.covers.find((c) => c.role === 'primary') || project.covers[0];
+  const primaryCover = exportCover(project);
   const secondaryCovers = project.covers.filter((c) => c.role === 'secondary').slice(0, 2);
   const selectedCovers = [primaryCover, ...secondaryCovers].filter(
     (c): c is NonNullable<typeof c> => Boolean(c)
@@ -67,7 +69,7 @@ export async function buildPublisherDossierHtml(project: BookProject): Promise<s
 
   const coverLetterParas = splitParagraphs(
     project.dossier.coverLetter ||
-      `Madame, Monsieur,\n\nJe vous soumets le manuscrit de « ${title} », un ${project.genre.toLowerCase()} d'environ ${stats.estimatedPages} pages (${stats.totalBookWords.toLocaleString('fr-FR')} mots).\n\nCordialement,\n${author}`
+      `Madame, Monsieur,\n\nJe vous soumets le manuscrit de « ${title} », un ${project.genre.toLowerCase()} de ${stats.totalBookWords.toLocaleString('fr-FR')} mots (environ ${stats.estimatedPages} pages).\n\nCordialement,\n${author}`
   )
     .map((p) => `<p>${escapeHtml(p)}</p>`)
     .join('\n');
@@ -282,12 +284,21 @@ export async function buildPublisherDossierHtml(project: BookProject): Promise<s
 export async function buildPrintableBookHtml(project: BookProject): Promise<string> {
   const title = project.title.trim() || 'Livre sans titre';
   const author = project.authorName.trim() || 'Auteur indépendant';
-  const primaryCover = project.covers.find((c) => c.role === 'primary') || project.covers[0];
-  const embeddedCover = primaryCover ? await toEmbeddedDataUrl(primaryCover.imageUrl) : '';
+  const embeddedCover = await toEmbeddedDataUrl(exportCover(project).imageUrl);
+  const layout = layoutOf(project.matter);
+  const toc = project.chapters
+    .map((ch, idx) => `<li>${idx + 1}. ${escapeHtml(ch.title)}</li>`)
+    .join('');
+  const legal = project.matter.legalNotice.trim() || `© ${new Date().getFullYear()} ${author}. Tous droits réservés.`;
+  const isbn = isValidIsbn(project.backCover.isbnPlaceholder) ? project.backCover.isbnPlaceholder.trim() : '';
+  const price = project.backCover.priceTtc.trim();
+  const back = splitParagraphs(project.backCover.blurbText)
+    .map((p) => `<p>${formatInlineLiteraryMarkup(escapeHtml(p))}</p>`)
+    .join('');
 
   const chaptersHtml = project.chapters
     .map((ch, idx) => {
-      const content = ch.literaryText.trim() || ch.shortDraft.trim() || ch.summary.trim();
+      const content = chapterBody(ch);
       const paras = renderLiteraryParagraphsHtml(content);
       return `<article class="chapter page-break">
         <div class="chapter-num">Chapitre ${idx + 1}</div>
@@ -316,18 +327,20 @@ export async function buildPrintableBookHtml(project: BookProject): Promise<stri
       : '';
 
   return `<!doctype html>
-<html lang="fr">
+<html lang="${escapeHtml(project.language || 'fr')}">
 <head>
   <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>${escapeHtml(title)} — Édition imprimable</title>
   <style>
-    @page { size: A5; margin: 20mm 18mm; }
+    @page { size: ${layout.width}mm ${layout.height}mm; margin: ${layout.marginY}mm ${layout.marginX}mm; }
     body {
       font-family: Georgia, "Times New Roman", serif;
       color: #16181d;
       background: #ffffff;
-      line-height: 1.72;
-      font-size: 12pt;
+      line-height: ${layout.lineHeight};
+      font-size: ${layout.fontSize}pt;
+      overflow-wrap: break-word;
       margin: 0;
       padding: 32px;
     }
@@ -359,8 +372,12 @@ export async function buildPrintableBookHtml(project: BookProject): Promise<stri
     .final-word p { text-align: center; text-indent: 0; }
     .appendix-block { margin-bottom: 28px; }
     .appendix-block h3 { font-size: 13pt; font-weight: normal; margin-bottom: 10px; }
+    .toc ol { list-style: none; padding: 0; }
+    .legal { font-size: 9pt; padding-top: 45%; }
     @media print {
+      .cover img { max-height: ${layout.height - 2 * layout.marginY - 4}mm; }
       body { padding: 0; }
+      .book-wrapper { max-width: none; }
       .toolbar { display: none; }
     }
   </style>
@@ -379,13 +396,19 @@ export async function buildPrintableBookHtml(project: BookProject): Promise<stri
       <div style="margin-top:64px;color:#7d6c52;font-size:10pt;">${escapeHtml(project.matter.publicationDate)}</div>
     </section>
 
+    <section class="legal page-break"><p class="first"><strong>${escapeHtml(title)}</strong></p><p class="first">${escapeHtml(author)}</p><p class="first">${escapeHtml(legal)}</p>${isbn ? `<p class="first">ISBN : ${escapeHtml(isbn)}</p>` : ''}</section>
+
     ${project.matter.dedication.trim() ? `<section class="dedication page-break">${escapeHtml(project.matter.dedication.trim())}</section>` : ''}
+
+    <section class="toc page-break"><h2>Sommaire</h2><div class="ornament"></div><ol>${toc}</ol></section>
 
     ${chaptersHtml}
 
     ${project.matter.finalWord.trim() ? `<section class="final-word page-break"><div class="chapter-num">Mot de la fin</div><div class="ornament"></div>${splitParagraphs(project.matter.finalWord).map((p) => `<p>${formatInlineLiteraryMarkup(escapeHtml(p))}</p>`).join('')}</section>` : ''}
 
     ${appendixHtml}
+
+    ${back ? `<section class="page-break"><div class="chapter-num">Quatrième de couverture</div><div class="ornament"></div>${back}${price || isbn ? `<p class="first">${escapeHtml([isbn ? `ISBN ${isbn}` : '', price].filter(Boolean).join(' · '))}</p>` : ''}</section>` : ''}
   </div>
 </body>
 </html>`;

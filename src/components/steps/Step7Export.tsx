@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import {
   ArrowLeft,
   BookDown,
@@ -10,7 +10,12 @@ import {
 } from 'lucide-react';
 import type { BookProject, BookStats } from '../../types/book';
 import { requestPublisherLetter } from '../../utils/api';
-import { sanitizeFilename, splitParagraphs } from '../../utils/bookLogic';
+import { sanitizeFilename } from '../../utils/bookLogic';
+import { useCleGemini } from '../../hooks/useCleGemini';
+import { generateDocxBlob } from '../../utils/docxGenerator';
+import { estimatePages, layoutOf } from '../../utils/manuscript';
+import { exportCover } from '../../utils/typoCover';
+import { AiNote } from '../AiNote';
 import { buildPrintableBookHtml, buildPublisherDossierHtml } from '../../utils/dossierGenerator';
 import { generateEpubBlob } from '../../utils/epubGenerator';
 import { triggerFileDownload } from '../../utils/storage';
@@ -35,7 +40,27 @@ export const Step7Export: React.FC<Step7ExportProps> = ({
   const [isGeneratingLetter, setIsGeneratingLetter] = useState(false);
   const [isExportingDossier, setIsExportingDossier] = useState(false);
   const [isExportingBookHtml, setIsExportingBookHtml] = useState(false);
-  const [printPreviewMode, setPrintPreviewMode] = useState<null | 'book' | 'dossier'>(null);
+  const [preview, setPreview] = useState<null | { mode: 'book' | 'dossier'; html: string }>(null);
+  const frame = useRef<HTMLIFrameElement>(null);
+  const { aiOk } = useCleGemini();
+  const pages = estimatePages(project);
+  const layout = layoutOf(project.matter);
+
+  const openPreview = async (mode: 'book' | 'dossier') => {
+    const html = await (mode === 'book' ? buildPrintableBookHtml(project) : buildPublisherDossierHtml(project));
+    setPreview({ mode, html });
+  };
+
+  const handleDownloadDocx = async () => {
+    setErrorMessage(null);
+    try {
+      const { blob, filename } = await generateDocxBlob(project);
+      triggerFileDownload(blob, filename);
+      onNotify(`Document Word téléchargé (${filename}).`);
+    } catch {
+      setErrorMessage('Impossible de préparer le document Word.');
+    }
+  };
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
   const updateDossier = (patch: Partial<BookProject['dossier']>) => {
@@ -123,8 +148,8 @@ export const Step7Export: React.FC<Step7ExportProps> = ({
     }
   };
 
-  const primaryCover = project.covers.find((c) => c.role === 'primary') || project.covers[0];
-  const secondaryCovers = project.covers.filter((c) => c.role === 'secondary').slice(0, 2);
+  const primaryCover = exportCover(project);
+  const secondaryCovers = project.covers.filter((c) => c.role === 'secondary' && c.id !== primaryCover.id).slice(0, 2);
 
   return (
     <div className="space-y-10">
@@ -145,7 +170,7 @@ export const Step7Export: React.FC<Step7ExportProps> = ({
       {/* Clean unboxed manuscript metrics strip */}
       <div className="no-print grid grid-cols-2 sm:grid-cols-4 gap-6 py-4 border-y border-slate-200 dark:border-slate-800">
         <div>
-          <p className="text-xs text-slate-500 dark:text-slate-400">Volume total</p>
+          <p className="text-xs text-slate-500 dark:text-slate-400">Mots du manuscrit</p>
           <p className="font-mono-num text-2xl font-semibold text-slate-950 dark:text-white mt-0.5">
             {stats.totalBookWords.toLocaleString('fr-FR')} mots
           </p>
@@ -153,11 +178,11 @@ export const Step7Export: React.FC<Step7ExportProps> = ({
         <div>
           <p className="text-xs text-slate-500 dark:text-slate-400">Pagination estimée</p>
           <p className="font-mono-num text-2xl font-semibold text-slate-950 dark:text-white mt-0.5">
-            ~{stats.estimatedPages} pages
+            ≈ {stats.estimatedPages} pages
           </p>
         </div>
         <div>
-          <p className="text-xs text-slate-500 dark:text-slate-400">Chapitres prêts</p>
+          <p className="text-xs text-slate-500 dark:text-slate-400">Chapitres</p>
           <p className="font-mono-num text-2xl font-semibold text-slate-950 dark:text-white mt-0.5">
             {stats.chapterCount} chapitres
           </p>
@@ -165,10 +190,20 @@ export const Step7Export: React.FC<Step7ExportProps> = ({
         <div>
           <p className="text-xs text-slate-500 dark:text-slate-400">Couvertures retenues</p>
           <p className="font-mono-num text-2xl font-semibold text-slate-950 dark:text-white mt-0.5">
-            {(primaryCover ? 1 : 0) + secondaryCovers.length} piste(s)
+            {1 + secondaryCovers.length} piste(s)
           </p>
         </div>
       </div>
+
+      <details className="no-print text-sm">
+        <summary className="cursor-pointer font-semibold">Comment ces chiffres sont calculés</summary>
+        <ul className="mt-2 list-disc pl-5 space-y-1">
+          <li>Mots du manuscrit : le texte des chapitres, une seule fois. La ponctuation seule n’est pas comptée.</li>
+          <li>À part : annexe {stats.appendixWords.toLocaleString('fr-FR')} mots · dédicace, citation, mot de la fin {stats.extraWords} mots · 4e de couverture {stats.backCoverWords} mots.</li>
+          <li>Pages (estimation) : {layout.label}, Georgia {layout.fontSize} pt, interligne {layout.lineHeight}, environ {pages.wordsPerPage} mots par page pleine. Chaque chapitre commence une nouvelle page.</li>
+          <li>Chapitres {pages.chapters} + titre, mentions, sommaire, dédicace {pages.front} + mot de la fin {pages.finalWord} + annexe {pages.appendix} = {pages.total} pages, hors couverture et 4e. Le PDF réel peut varier de quelques pages.</li>
+        </ul>
+      </details>
 
       {errorMessage && (
         <p
@@ -228,7 +263,7 @@ export const Step7Export: React.FC<Step7ExportProps> = ({
           <div className="space-y-2.5">
             <button
               type="button"
-              onClick={() => setPrintPreviewMode('book')}
+              onClick={() => openPreview('book')}
               className="w-full inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-[#7a5a2c] hover:bg-[#5f4521] text-white font-semibold cursor-pointer"
             >
               <Printer size={17} aria-hidden="true" />
@@ -241,6 +276,13 @@ export const Step7Export: React.FC<Step7ExportProps> = ({
               className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 text-sm font-semibold hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
             >
               <span>Télécharger le livre (.html)</span>
+            </button>
+            <button
+              type="button"
+              onClick={handleDownloadDocx}
+              className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 text-sm font-semibold hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
+            >
+              <span>Texte pour Word (.docx)</span>
             </button>
           </div>
         </article>
@@ -275,7 +317,7 @@ export const Step7Export: React.FC<Step7ExportProps> = ({
             </button>
             <button
               type="button"
-              onClick={() => setPrintPreviewMode('dossier')}
+              onClick={() => openPreview('dossier')}
               className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 text-sm font-semibold hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
             >
               <span>Aperçu & Imprimer le Dossier</span>
@@ -299,7 +341,7 @@ export const Step7Export: React.FC<Step7ExportProps> = ({
           <button
             type="button"
             onClick={handleGenerateLetter}
-            disabled={isGeneratingLetter}
+            disabled={isGeneratingLetter || !aiOk}
             className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-[#4a2f1b] hover:bg-[#4a3b28] dark:bg-indigo-600 dark:hover:bg-indigo-500 text-white font-semibold text-sm disabled:opacity-60 cursor-pointer"
           >
             {isGeneratingLetter ? (
@@ -310,10 +352,12 @@ export const Step7Export: React.FC<Step7ExportProps> = ({
             <span>
               {isGeneratingLetter
                 ? 'Rédaction en cours…'
-                : 'Générer la lettre et la note d’intention'}
+                : 'IA : rédiger lettre et note'}
             </span>
           </button>
         </div>
+
+        <AiNote />
 
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
           <VoiceField
@@ -405,258 +449,26 @@ export const Step7Export: React.FC<Step7ExportProps> = ({
         </button>
       </div>
 
-      {/* IN-APP FULLSCREEN PRINT PREVIEW OVERLAY (replaces window.open cleanly) */}
-      {printPreviewMode && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-label={
-            printPreviewMode === 'book'
-              ? 'Aperçu imprimable du livre'
-              : 'Aperçu imprimable du dossier éditeur'
-          }
-          className="print-only-container fixed inset-0 z-50 bg-slate-900/75 overflow-y-auto p-4 sm:p-8"
-        >
-          <div className="max-w-3xl mx-auto bg-white text-[#17191f] rounded-2xl shadow-2xl overflow-hidden">
-            <div className="no-print sticky top-0 z-10 bg-[#4a2f1b] text-white px-5 py-3.5 flex flex-wrap items-center justify-between gap-3">
-              <span className="font-semibold text-sm">
-                {printPreviewMode === 'book'
-                  ? 'Aperçu d’impression — Livre complet'
-                  : 'Aperçu d’impression — Dossier Éditeur'}
-              </span>
-              <div className="flex items-center gap-2">
-                <button
-                  type="button"
-                  onClick={() => window.print()}
-                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#7a5a2c] hover:bg-[#5f4521] text-white text-sm font-semibold cursor-pointer"
-                >
-                  <Printer size={15} />
-                  <span>Imprimer / PDF</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setPrintPreviewMode(null)}
-                  aria-label="Fermer l'aperçu d'impression"
-                  className="p-2 rounded-lg bg-white/10 hover:bg-white/20 cursor-pointer"
-                >
-                  <X size={18} />
-                </button>
-              </div>
+      {/* Aperçu : exactement le fichier exporté, imprimé seul (sans la barre ni l'atelier). */}
+      {preview && (
+        <div role="dialog" aria-modal="true" aria-label="Aperçu avant impression" className="no-print fixed inset-0 z-[2000] bg-black/75 p-2 sm:p-6 flex flex-col">
+          <div className="max-w-3xl w-full mx-auto bg-[#4a2f1b] text-white px-3 py-2 rounded-t-xl flex flex-wrap items-center justify-between gap-2">
+            <span className="font-semibold text-sm">{preview.mode === 'book' ? 'Aperçu du livre' : 'Aperçu du dossier éditeur'}</span>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => frame.current?.contentWindow?.print()}
+                className="inline-flex items-center gap-1.5 min-h-11 px-4 rounded-lg bg-[#7a2e22] text-sm font-semibold cursor-pointer"
+              >
+                <Printer size={15} />
+                <span>Imprimer / PDF</span>
+              </button>
+              <button type="button" onClick={() => setPreview(null)} aria-label="Fermer l'aperçu" className="w-11 h-11 inline-flex items-center justify-center rounded-lg bg-white/10 cursor-pointer">
+                <X size={18} />
+              </button>
             </div>
-
-            {printPreviewMode === 'book' ? (
-              <div className="p-8 sm:p-14 font-serif-book space-y-12">
-                {primaryCover && (
-                  <div className="text-center">
-                    <img
-                      src={primaryCover.imageUrl}
-                      alt={`Couverture de ${project.title}`}
-                      referrerPolicy="no-referrer"
-                      className="max-w-[360px] w-full mx-auto rounded shadow"
-                    />
-                  </div>
-                )}
-
-                <section className="print-page-break text-center py-12 space-y-4">
-                  <p className="uppercase tracking-[0.2em] text-sm text-slate-600">
-                    {project.authorName || 'Auteur indépendant'}
-                  </p>
-                  <h2 className="text-4xl font-semibold">{project.title || 'Livre sans titre'}</h2>
-                  {project.matter.showSubtitleOnTitlePage && project.subtitle && (
-                    <p className="italic text-lg text-slate-600">{project.subtitle}</p>
-                  )}
-                  {project.matter.epigraph && (
-                    <blockquote className="pt-8 italic text-slate-700 max-w-md mx-auto">
-                      « {project.matter.epigraph} »
-                      {project.matter.epigraphAuthor && (
-                        <span className="block not-italic text-sm text-slate-500 mt-1">
-                          — {project.matter.epigraphAuthor}
-                        </span>
-                      )}
-                    </blockquote>
-                  )}
-                  <p className="pt-10 text-sm text-slate-500">{project.matter.publicationDate}</p>
-                </section>
-
-                {project.matter.dedication.trim() && (
-                  <section className="print-page-break text-right italic py-16 text-lg">
-                    {project.matter.dedication}
-                  </section>
-                )}
-
-                {project.chapters.map((ch, idx) => {
-                  const prose = ch.literaryText.trim() || ch.shortDraft.trim() || ch.summary.trim();
-                  return (
-                    <article key={ch.id} className="print-page-break space-y-4">
-                      <div className="text-center pb-6">
-                        <p className="text-xs uppercase tracking-[0.2em] text-slate-500">
-                          Chapitre {idx + 1}
-                        </p>
-                        <h3 className="text-2xl font-semibold mt-2">{ch.title}</h3>
-                      </div>
-                      {splitParagraphs(prose).map((para, pIdx) => (
-                        <p key={pIdx} className="leading-[1.8] text-justify indent-6 first:indent-0">
-                          {para}
-                        </p>
-                      ))}
-                    </article>
-                  );
-                })}
-
-                {project.matter.finalWord.trim() && (
-                  <section className="print-page-break text-center py-16 space-y-4">
-                    <p className="text-xs uppercase tracking-[0.2em] text-slate-500">Mot de la fin</p>
-                    <p className="italic text-lg max-w-lg mx-auto leading-relaxed">
-                      {project.matter.finalWord}
-                    </p>
-                  </section>
-                )}
-
-                {project.matter.includeShortDraftAppendix &&
-                  project.chapters.some((c) => c.shortDraft.trim()) && (
-                    <section className="print-page-break space-y-6">
-                      <div className="text-center pb-4">
-                        <p className="text-xs uppercase tracking-[0.2em] text-slate-500">Annexe</p>
-                        <h3 className="text-2xl font-semibold mt-1">Version courte originale</h3>
-                      </div>
-                      {project.chapters.map(
-                        (ch, idx) =>
-                          ch.shortDraft.trim() && (
-                            <div key={ch.id} className="space-y-2">
-                              <h4 className="font-semibold text-base">
-                                {idx + 1}. {ch.title}
-                              </h4>
-                              {splitParagraphs(ch.shortDraft).map((p, pIdx) => (
-                                <p key={pIdx} className="text-sm leading-relaxed text-justify">
-                                  {p}
-                                </p>
-                              ))}
-                            </div>
-                          )
-                      )}
-                    </section>
-                  )}
-              </div>
-            ) : (
-              /* Dossier Éditeur Preview */
-              <div className="p-8 sm:p-12 font-serif-book space-y-8">
-                <div className="border-b-2 border-[#4a2f1b] pb-5">
-                  <p className="font-sans text-xs uppercase tracking-[0.16em] text-slate-500">
-                    Dossier de soumission éditoriale
-                  </p>
-                  <h2 className="text-3xl font-semibold mt-1">{project.title || 'Manuscrit'}</h2>
-                  {project.subtitle && <p className="italic text-slate-600">{project.subtitle}</p>}
-                  <p className="text-sm mt-2">
-                    Par <strong>{project.authorName || 'Auteur'}</strong> · {project.genre} ·{' '}
-                    {stats.totalBookWords.toLocaleString('fr-FR')} mots (~{stats.estimatedPages} pages)
-                  </p>
-                </div>
-
-                <section className="space-y-2">
-                  <h3 className="text-lg font-semibold border-b border-slate-200 pb-1">
-                    1. Lettre d’accompagnement
-                  </h3>
-                  <p className="whitespace-pre-line text-sm leading-relaxed">
-                    {project.dossier.coverLetter || 'Lettre d’accompagnement à compléter.'}
-                  </p>
-                </section>
-
-                <section className="space-y-2">
-                  <h3 className="text-lg font-semibold border-b border-slate-200 pb-1">
-                    2. Note d’intention
-                  </h3>
-                  <p className="whitespace-pre-line text-sm leading-relaxed">
-                    {project.dossier.intentionNote || project.coreMessage || project.rawIdea}
-                  </p>
-                </section>
-
-                <section className="print-page-break space-y-3">
-                  <h3 className="text-lg font-semibold border-b border-slate-200 pb-1">
-                    3. Architecture en chapitres
-                  </h3>
-                  {project.chapters.map((ch, idx) => (
-                    <div key={ch.id} className="print-avoid-break pb-2 border-b border-slate-100">
-                      <p className="font-semibold text-sm">
-                        Chapitre {idx + 1} — {ch.title}
-                      </p>
-                      {ch.summary && <p className="text-xs text-slate-700">{ch.summary}</p>}
-                    </div>
-                  ))}
-                </section>
-
-                <section className="space-y-2">
-                  <h3 className="text-lg font-semibold border-b border-slate-200 pb-1">
-                    4. Quatrième de couverture
-                  </h3>
-                  <p className="whitespace-pre-line text-sm leading-relaxed bg-[#f6ecd6] p-4 rounded-lg border border-slate-200">
-                    {project.backCover.blurbText || 'À compléter.'}
-                  </p>
-                </section>
-
-                {(primaryCover || secondaryCovers.length > 0 || project.backCover.imageUrl) && (
-                  <section className="print-page-break space-y-3">
-                    <h3 className="text-lg font-semibold border-b border-slate-200 pb-1">
-                      5. Planche des couvertures retenues
-                    </h3>
-                    <div className="grid grid-cols-2 sm:grid-cols-3 gap-4">
-                      {primaryCover && (
-                        <figure className="text-center">
-                          <img
-                            src={primaryCover.imageUrl}
-                            alt="Couverture principale"
-                            referrerPolicy="no-referrer"
-                            className="w-full aspect-[3/4] object-cover rounded border"
-                          />
-                          <figcaption className="font-sans text-xs mt-1 font-semibold">
-                            Couverture principale
-                          </figcaption>
-                        </figure>
-                      )}
-                      {secondaryCovers.map((cov, idx) => (
-                        <figure key={cov.id} className="text-center">
-                          <img
-                            src={cov.imageUrl}
-                            alt={`Piste secondaire ${idx + 1}`}
-                            referrerPolicy="no-referrer"
-                            className="w-full aspect-[3/4] object-cover rounded border"
-                          />
-                          <figcaption className="font-sans text-xs mt-1">
-                            Piste secondaire {idx + 1}
-                          </figcaption>
-                        </figure>
-                      ))}
-                      {project.backCover.imageUrl && (
-                        <figure className="text-center">
-                          <img
-                            src={project.backCover.imageUrl}
-                            alt="Quatrième de couverture"
-                            referrerPolicy="no-referrer"
-                            className="w-full aspect-[3/4] object-cover rounded border"
-                          />
-                          <figcaption className="font-sans text-xs mt-1">
-                            4e de couverture
-                          </figcaption>
-                        </figure>
-                      )}
-                    </div>
-                  </section>
-                )}
-
-                <section className="space-y-2">
-                  <h3 className="text-lg font-semibold border-b border-slate-200 pb-1">
-                    6. Coordonnées de l’auteur
-                  </h3>
-                  <div className="font-sans text-sm space-y-0.5">
-                    <p className="font-semibold">{project.authorName}</p>
-                    {project.dossier.authorEmail && <p>Courriel : {project.dossier.authorEmail}</p>}
-                    {project.dossier.authorPhone && <p>Téléphone : {project.dossier.authorPhone}</p>}
-                    {project.dossier.authorCity && <p>Ville : {project.dossier.authorCity}</p>}
-                    {project.dossier.authorWebsite && <p>Site : {project.dossier.authorWebsite}</p>}
-                  </div>
-                </section>
-              </div>
-            )}
           </div>
+          <iframe ref={frame} title="Aperçu avant impression" srcDoc={preview.html} className="flex-1 w-full max-w-3xl mx-auto bg-white rounded-b-xl" />
         </div>
       )}
     </div>

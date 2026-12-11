@@ -11,6 +11,9 @@ import type { BookProject } from '../../types/book';
 import { requestBackCoverImage, requestBackCoverText } from '../../utils/api';
 import { countWords } from '../../utils/bookLogic';
 import { VoiceField } from '../VoiceField';
+import { useCleGemini } from '../../hooks/useCleGemini';
+import { ean13, isValidIsbn } from '../../utils/manuscript';
+import { AiNote } from '../AiNote';
 
 interface Step5BackCoverProps {
   project: BookProject;
@@ -56,6 +59,8 @@ export const Step5BackCover: React.FC<Step5BackCoverProps> = ({
     reader.readAsDataURL(file);
   };
 
+  const { aiOk } = useCleGemini();
+  const barcode = ean13(project.backCover.isbnPlaceholder);
   const blurbWords = countWords(project.backCover.blurbText);
   const primaryFrontCover =
     project.covers.find((c) => c.role === 'primary') || project.covers[0];
@@ -133,6 +138,8 @@ export const Step5BackCover: React.FC<Step5BackCoverProps> = ({
         </p>
       )}
 
+      <AiNote />
+
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
         {/* Left: Blurb, Bio & Publishing Codes Form */}
         <div className="lg:col-span-7 space-y-6">
@@ -153,7 +160,7 @@ export const Step5BackCover: React.FC<Step5BackCoverProps> = ({
               <button
                 type="button"
                 onClick={handleGenerateBlurb}
-                disabled={isGeneratingText}
+                disabled={isGeneratingText || !aiOk}
                 className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#4a2f1b] hover:bg-[#4a3b28] dark:bg-indigo-600 dark:hover:bg-indigo-500 text-white font-semibold text-sm disabled:opacity-60 cursor-pointer"
               >
                 {isGeneratingText ? (
@@ -161,7 +168,7 @@ export const Step5BackCover: React.FC<Step5BackCoverProps> = ({
                 ) : (
                   <Sparkles size={15} aria-hidden="true" />
                 )}
-                <span>{isGeneratingText ? 'Rédaction…' : 'Générer sans spoiler'}</span>
+                <span>{isGeneratingText ? 'Rédaction…' : 'IA : proposer un texte'}</span>
               </button>
             </div>
 
@@ -201,25 +208,33 @@ export const Step5BackCover: React.FC<Step5BackCoverProps> = ({
 
               <div>
                 <label htmlFor="pub-isbn" className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
-                  Code ISBN (réservé)
+                  ISBN (facultatif)
                 </label>
                 <input
                   id="pub-isbn"
                   type="text"
                   value={project.backCover.isbnPlaceholder}
+                  placeholder="Laissez vide sans ISBN"
+                  inputMode="numeric"
                   onChange={(e) => updateBackCover({ isbnPlaceholder: e.target.value })}
                   className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-transparent px-3 py-2 text-sm font-mono-num"
                 />
+                {project.backCover.isbnPlaceholder.trim() && !isValidIsbn(project.backCover.isbnPlaceholder) && (
+                  <p role="alert" className="mt-1 text-xs text-rose-700 dark:text-rose-400">
+                    Cet ISBN n’est pas valide : il ne sera pas imprimé. L’export reste possible.
+                  </p>
+                )}
               </div>
 
               <div>
                 <label htmlFor="pub-price" className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
-                  Prix TTC indicatif
+                  Prix (facultatif)
                 </label>
                 <input
                   id="pub-price"
                   type="text"
                   value={project.backCover.priceTtc}
+                  placeholder="Ex. votre prix TTC"
                   onChange={(e) => updateBackCover({ priceTtc: e.target.value })}
                   className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-transparent px-3 py-2 text-sm font-mono-num"
                 />
@@ -248,7 +263,7 @@ export const Step5BackCover: React.FC<Step5BackCoverProps> = ({
               <button
                 type="button"
                 onClick={handleGenerateBackImage}
-                disabled={isGeneratingImage}
+                disabled={isGeneratingImage || !aiOk}
                 className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-[#7a5a2c] hover:bg-[#5f4521] text-white font-semibold text-sm disabled:opacity-60 cursor-pointer shrink-0"
               >
                 {isGeneratingImage ? (
@@ -256,7 +271,7 @@ export const Step5BackCover: React.FC<Step5BackCoverProps> = ({
                 ) : (
                   <ImageIcon size={16} aria-hidden="true" />
                 )}
-                <span>{isGeneratingImage ? 'Création…' : 'Générer le visuel dos'}</span>
+                <span>{isGeneratingImage ? 'Création…' : 'IA : créer le visuel'}</span>
               </button>
 
               <button
@@ -350,7 +365,7 @@ export const Step5BackCover: React.FC<Step5BackCoverProps> = ({
                 </p>
                 <div className="font-serif-book text-[11.5px] leading-[1.58] whitespace-pre-line">
                   {project.backCover.blurbText ||
-                    'Cliquez sur « Générer sans spoiler » pour composer votre quatrième de couverture.'}
+                    'Écrivez ici le texte du dos de votre livre.'}
                 </div>
               </div>
 
@@ -373,35 +388,22 @@ export const Step5BackCover: React.FC<Step5BackCoverProps> = ({
                     </p>
                   </div>
 
-                  {/* Reserved ISBN / Barcode / Price TTC Block */}
-                  <div className="bg-white text-[#111111] px-2.5 py-2 rounded-[4px] border border-slate-300 shadow-xs text-right">
-                    <div className="text-[8px] font-mono-num tracking-tight mb-1">
-                      ISBN {project.backCover.isbnPlaceholder || '978-2-000000-00-0'}
+                  {/* Code-barres calculé depuis l'ISBN saisi ; rien n'est inventé. */}
+                  {(barcode || project.backCover.priceTtc.trim()) && (
+                    <div className="bg-white text-[#111111] px-2.5 py-2 rounded-[4px] border border-slate-300 text-right">
+                      {barcode && (
+                        <>
+                          <svg viewBox="0 0 95 28" className="w-[104px] h-[26px] block ml-auto" aria-label={`Code-barres ${barcode.digits}`} shapeRendering="crispEdges">
+                            {[...barcode.modules].map((m, x) => (m === '1' ? <rect key={x} x={x} y={0} width={1} height={28} fill="#111111" /> : null))}
+                          </svg>
+                          <div className="text-[8.5px] font-mono-num font-semibold">{barcode.digits}</div>
+                        </>
+                      )}
+                      {project.backCover.priceTtc.trim() && (
+                        <div className="text-[9px] font-mono-num font-semibold">{project.backCover.priceTtc}</div>
+                      )}
                     </div>
-                    <svg
-                      viewBox="0 0 116 28"
-                      className="w-[104px] h-[24px] block ml-auto"
-                      aria-label="Emplacement réservé au code-barres EAN"
-                    >
-                      {[
-                        2, 5, 9, 11, 16, 18, 22, 27, 29, 34, 38, 40, 45, 48, 53, 55, 60, 64, 66,
-                        71, 75, 78, 82, 87, 90, 95, 98, 102, 107, 110, 113,
-                      ].map((x, idx) => (
-                        <rect
-                          key={x}
-                          x={x}
-                          y={0}
-                          width={idx % 3 === 0 ? 2.4 : 1.3}
-                          height={idx < 2 || idx > 28 ? 28 : 23}
-                          fill="#111111"
-                        />
-                      ))}
-                    </svg>
-                    <div className="flex items-center justify-between gap-2 text-[8.5px] font-mono-num font-semibold mt-1">
-                      <span>9 782958 412074</span>
-                      <span>{project.backCover.priceTtc || '18,50 €'}</span>
-                    </div>
-                  </div>
+                  )}
                 </div>
               </div>
             </div>

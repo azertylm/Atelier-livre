@@ -11,6 +11,10 @@ import type { BookProject } from '../../types/book';
 import { requestShortDraft } from '../../utils/api';
 import { countWords } from '../../utils/bookLogic';
 import { VoiceField } from '../VoiceField';
+import { useCleGemini } from '../../hooks/useCleGemini';
+import { AiNote } from '../AiNote';
+import { ChapterFileButton } from '../ManuscriptImport';
+import { ReadAloud } from '../ReadAloud';
 
 const QUICK_ADJUSTMENTS = [
   'Plus de sensibilité et d’images concrètes',
@@ -41,6 +45,8 @@ export const Step2ShortDraft: React.FC<Step2ShortDraftProps> = ({
   const [customAdjustment, setCustomAdjustment] = useState('');
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
+  const { aiOk } = useCleGemini();
+
   if (!activeChapter) return null;
 
   const updateActiveChapter = (patch: Partial<typeof activeChapter>) => {
@@ -50,6 +56,7 @@ export const Step2ShortDraft: React.FC<Step2ShortDraftProps> = ({
 
   const handleGenerate = async (adjustment?: string) => {
     setErrorMessage(null);
+    if (activeChapter.shortDraft.trim() && !window.confirm('L’IA va remplacer le texte de ce premier jet. Continuer ?')) return;
     setIsGenerating(true);
     try {
       const { text } = await requestShortDraft({
@@ -160,7 +167,7 @@ export const Step2ShortDraft: React.FC<Step2ShortDraftProps> = ({
             <button
               type="button"
               onClick={() => handleGenerate()}
-              disabled={isGenerating}
+              disabled={isGenerating || !aiOk}
               className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-[#4a2f1b] hover:bg-[#4a3b28] dark:bg-indigo-600 dark:hover:bg-indigo-500 text-white font-semibold text-sm disabled:opacity-60 cursor-pointer shrink-0"
             >
               {isGenerating ? (
@@ -168,7 +175,7 @@ export const Step2ShortDraft: React.FC<Step2ShortDraftProps> = ({
               ) : (
                 <Sparkles size={16} aria-hidden="true" />
               )}
-              <span>{activeChapter.shortDraft ? 'Régénérer ce premier jet' : 'Générer ce premier jet'}</span>
+              <span>{activeChapter.shortDraft ? 'IA : réécrire' : 'IA : proposer un jet'}</span>
             </button>
           </div>
 
@@ -181,15 +188,22 @@ export const Step2ShortDraft: React.FC<Step2ShortDraftProps> = ({
             </p>
           )}
 
+          <AiNote />
+
           <VoiceField
             id={`short-draft-${activeChapter.id}`}
             label="Texte du premier jet"
             value={activeChapter.shortDraft}
             onChange={(shortDraft) => updateActiveChapter({ shortDraft })}
-            placeholder="Cliquez sur « Générer ce premier jet » ou écrivez directement vos premiers paragraphes..."
+            placeholder="Écrivez ou collez ici le texte de ce chapitre..."
             multiline
             rows={11}
           />
+
+          <div className="flex flex-wrap items-start gap-3">
+            <ChapterFileButton current={activeChapter.shortDraft} onText={(shortDraft) => updateActiveChapter({ shortDraft })} onNotify={onNotify} />
+            <ReadAloud key={activeChapter.id} text={activeChapter.shortDraft} what={`chapitre ${activeIdx + 1}, ${activeChapter.title}`} />
+          </div>
 
           {/* Quick Style Adjustments */}
           {activeChapter.shortDraft.trim().length > 0 && (
@@ -202,7 +216,7 @@ export const Step2ShortDraft: React.FC<Step2ShortDraftProps> = ({
                   <button
                     key={adj}
                     type="button"
-                    disabled={isGenerating}
+                    disabled={isGenerating || !aiOk}
                     onClick={() => handleGenerate(adj)}
                     className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg border border-slate-300 dark:border-slate-700 text-xs font-semibold text-slate-800 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 disabled:opacity-50 cursor-pointer"
                   >
@@ -223,7 +237,7 @@ export const Step2ShortDraft: React.FC<Step2ShortDraftProps> = ({
                 />
                 <button
                   type="button"
-                  disabled={isGenerating || !customAdjustment.trim()}
+                  disabled={isGenerating || !aiOk || !customAdjustment.trim()}
                   onClick={() => handleGenerate(customAdjustment.trim())}
                   className="px-4 py-2.5 rounded-lg bg-slate-900 dark:bg-slate-700 text-white text-sm font-semibold disabled:opacity-40 cursor-pointer shrink-0"
                 >

@@ -17,6 +17,14 @@ export interface Chapter {
   literaryText: string;
   literaryValidated: boolean;
   sealedInPact: boolean;
+  /** Le premier jet a déjà été copié dans la grande édition. */
+  draftAdopted?: boolean;
+}
+
+export interface TypoCover {
+  color: string;
+  motif: 'filet' | 'vagues' | 'cailloux' | 'aucun';
+  octet: boolean;
 }
 
 export interface CoverVariant {
@@ -28,6 +36,7 @@ export interface CoverVariant {
   role: 'none' | 'primary' | 'secondary';
   showSubtitle: boolean;
   typographyTheme: 'light' | 'dark' | 'classic' | 'none';
+  typo?: TypoCover;
 }
 
 export interface BackCoverConfig {
@@ -49,6 +58,9 @@ export interface FrontBackMatter {
   legalNotice: string;
   finalWord: string;
   includeShortDraftAppendix: boolean;
+  pageFormat?: 'poche' | 'a5' | 'a4';
+  fontSize?: number;
+  lineHeight?: number;
 }
 
 export interface PublisherDossierData {
@@ -71,6 +83,7 @@ export interface BookProject {
   subtitle: string;
   authorName: string;
   genre: string;
+  language?: string;
   rawIdea: string;
   coreMessage: string;
   values: string;
@@ -107,5 +120,7 @@ export interface BookStats {
   literaryWords: number;
   totalBookWords: number;
   estimatedPages: number;
+  appendixWords: number;
+  extraWords: number;
   backCoverWords: number;
 }

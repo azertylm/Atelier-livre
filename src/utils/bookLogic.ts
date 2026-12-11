@@ -1,10 +1,7 @@
 import type { BookProject, BookStats, Chapter } from '../types/book';
+import { chapterBody, countWords, estimatePages, stripFakePublishing } from './manuscript';
 
-export function countWords(text: string): number {
-  const cleaned = text.trim();
-  if (!cleaned) return 0;
-  return cleaned.split(/\s+/).filter(Boolean).length;
-}
+export { countWords };
 
 export function splitParagraphs(text: string): string[] {
   return text
@@ -14,50 +11,22 @@ export function splitParagraphs(text: string): string[] {
 }
 
 export function computeBookStats(project: BookProject): BookStats {
-  let shortDraftCount = 0;
-  let shortDraftValidatedCount = 0;
-  let literaryChapterCount = 0;
-  let literaryValidatedCount = 0;
-  let shortDraftWords = 0;
-  let literaryWords = 0;
-  let effectiveBookWords = 0;
-
-  for (const ch of project.chapters) {
-    const sWords = countWords(ch.shortDraft);
-    const lWords = countWords(ch.literaryText);
-
-    if (sWords > 0) shortDraftCount++;
-    if (ch.shortDraftValidated) shortDraftValidatedCount++;
-    if (lWords > 0) literaryChapterCount++;
-    if (ch.literaryValidated) literaryValidatedCount++;
-
-    shortDraftWords += sWords;
-    literaryWords += lWords;
-    effectiveBookWords += lWords > 0 ? lWords : sWords;
-  }
-
-  const appendixWords = project.matter.includeShortDraftAppendix ? shortDraftWords : 0;
-  const finalWordWords = countWords(project.matter.finalWord);
-  const totalBookWords = effectiveBookWords + appendixWords + finalWordWords;
-
-  // Standard French paperback density: ~260 words per page + front/back matter pages
-  const frontBackPages =
-    6 +
-    (project.matter.dedication.trim() ? 2 : 0) +
-    (project.matter.finalWord.trim() ? 2 : 0);
-  const bodyPages = Math.ceil(totalBookWords / 260);
-  const estimatedPages = totalBookWords > 0 ? Math.max(frontBackPages + 4, frontBackPages + bodyPages) : 0;
-
+  const chapters = project.chapters;
+  const sum = (f: (c: Chapter) => string) => chapters.reduce((n, c) => n + countWords(f(c)), 0);
+  const shortDraftWords = sum((c) => c.shortDraft);
   return {
-    chapterCount: project.chapters.length,
-    shortDraftCount,
-    shortDraftValidatedCount,
-    literaryChapterCount,
-    literaryValidatedCount,
+    chapterCount: chapters.length,
+    shortDraftCount: chapters.filter((c) => countWords(c.shortDraft) > 0).length,
+    shortDraftValidatedCount: chapters.filter((c) => c.shortDraftValidated).length,
+    literaryChapterCount: chapters.filter((c) => countWords(c.literaryText) > 0).length,
+    literaryValidatedCount: chapters.filter((c) => c.literaryValidated).length,
     shortDraftWords,
-    literaryWords,
-    totalBookWords,
-    estimatedPages,
+    literaryWords: sum((c) => c.literaryText),
+    // Le manuscrit seul : ni annexe, ni dédicace, ni mot de la fin, ni 4e de couverture.
+    totalBookWords: sum(chapterBody),
+    estimatedPages: estimatePages(project).total,
+    appendixWords: project.matter.includeShortDraftAppendix ? shortDraftWords : 0,
+    extraWords: countWords(project.matter.dedication) + countWords(project.matter.finalWord) + countWords(project.matter.epigraph),
     backCoverWords: countWords(project.backCover.blurbText),
   };
 }
@@ -319,8 +288,8 @@ function mapFrenchAtelierJson(raw: Record<string, unknown>): BookProject | null 
       blurbText: combinedBlurb,
       authorBio: asStr(contact?.bio_courte) || asStr(identite?.bio_courte),
       publisherName: asStr(rawBack?.editeur, 'Éditions Alphabette'),
-      isbnPlaceholder: asStr(rawBack?.isbn, '978-2-000000-00-0'),
-      priceTtc: asStr(rawBack?.prix, '18,50 € TTC'),
+      isbnPlaceholder: asStr(rawBack?.isbn),
+      priceTtc: asStr(rawBack?.prix),
       imageUrl: isSafeImageSrc(backImg) ? backImg : '',
       overlayStyle: isSafeImageSrc(backImg) ? 'none' : 'dark',
     },
@@ -389,6 +358,7 @@ export function validateImportedProjects(raw: unknown): BookProject[] | null {
       subtitle: typeof obj.subtitle === 'string' ? obj.subtitle : '',
       authorName: typeof obj.authorName === 'string' ? obj.authorName : '',
       genre: typeof obj.genre === 'string' ? obj.genre : 'Roman sensible',
+      language: /^[a-z]{2}$/.test(String(obj.language)) ? obj.language : 'fr',
       rawIdea: typeof obj.rawIdea === 'string' ? obj.rawIdea : '',
       coreMessage: typeof obj.coreMessage === 'string' ? obj.coreMessage : '',
       values: typeof obj.values === 'string' ? obj.values : '',
@@ -408,6 +378,7 @@ export function validateImportedProjects(raw: unknown): BookProject[] | null {
         literaryText: typeof ch?.literaryText === 'string' ? ch.literaryText : '',
         literaryValidated: Boolean(ch?.literaryValidated),
         sealedInPact: Boolean(ch?.sealedInPact),
+        draftAdopted: Boolean(ch?.draftAdopted),
       })),
       activeChapterIndex:
         typeof obj.activeChapterIndex === 'number'
@@ -427,9 +398,8 @@ export function validateImportedProjects(raw: unknown): BookProject[] | null {
         isbnPlaceholder:
           typeof obj.backCover?.isbnPlaceholder === 'string'
             ? obj.backCover.isbnPlaceholder
-            : '978-2-000000-00-0',
-        priceTtc:
-          typeof obj.backCover?.priceTtc === 'string' ? obj.backCover.priceTtc : '18,50 € TTC',
+            : '',
+        priceTtc: typeof obj.backCover?.priceTtc === 'string' ? obj.backCover.priceTtc : '',
         imageUrl:
           typeof obj.backCover?.imageUrl === 'string' && isSafeImageSrc(obj.backCover.imageUrl)
             ? obj.backCover.imageUrl
@@ -453,7 +423,10 @@ export function validateImportedProjects(raw: unknown): BookProject[] | null {
         dedication: typeof obj.matter?.dedication === 'string' ? obj.matter.dedication : '',
         legalNotice: typeof obj.matter?.legalNotice === 'string' ? obj.matter.legalNotice : '',
         finalWord: typeof obj.matter?.finalWord === 'string' ? obj.matter.finalWord : '',
-        includeShortDraftAppendix: obj.matter?.includeShortDraftAppendix !== false,
+        includeShortDraftAppendix: obj.matter?.includeShortDraftAppendix === true,
+        pageFormat: ['poche', 'a5', 'a4'].includes(String(obj.matter?.pageFormat)) ? obj.matter?.pageFormat : 'a5',
+        fontSize: [10, 11, 12, 14].includes(Number(obj.matter?.fontSize)) ? obj.matter?.fontSize : 11,
+        lineHeight: [1.35, 1.5, 1.7].includes(Number(obj.matter?.lineHeight)) ? obj.matter?.lineHeight : 1.5,
       },
       dossier: {
         coverLetter: typeof obj.dossier?.coverLetter === 'string' ? obj.dossier.coverLetter : '',
@@ -468,5 +441,5 @@ export function validateImportedProjects(raw: unknown): BookProject[] | null {
     });
   }
 
-  return valid.length > 0 ? valid : null;
+  return valid.length > 0 ? valid.map((p) => ({ ...p, backCover: stripFakePublishing(p.backCover) })) : null;
 }
