@@ -124,9 +124,19 @@ function sanitizeEditorialSvg(rawText: string): string | null {
   return svg;
 }
 
+// Sans « Buffer » : ce fichier tourne aussi dans le navigateur (version hébergée sans serveur).
+function utf8ToBase64(text: string): string {
+  let binary = '';
+  for (const byte of new TextEncoder().encode(text)) binary += String.fromCharCode(byte);
+  return btoa(binary);
+}
+
+function base64ToUtf8(base64: string): string {
+  return new TextDecoder().decode(Uint8Array.from(atob(base64), (c) => c.charCodeAt(0)));
+}
+
 function svgToDataUrl(svg: string): string {
-  const encoded = Buffer.from(svg, 'utf-8').toString('base64');
-  return `data:image/svg+xml;base64,${encoded}`;
+  return `data:image/svg+xml;base64,${utf8ToBase64(svg)}`;
 }
 
 function parseImageSource(
@@ -134,7 +144,7 @@ function parseImageSource(
 ): { kind: 'svg'; svgText: string } | { kind: 'raster'; mimeType: string; data: string } | null {
   const svgMatch = imageSource.match(/^data:image\/svg\+xml;base64,([A-Za-z0-9+/=\s]+)$/i);
   if (svgMatch) {
-    const svgText = Buffer.from(svgMatch[1].replace(/\s+/g, ''), 'base64').toString('utf-8');
+    const svgText = base64ToUtf8(svgMatch[1].replace(/\s+/g, ''));
     return { kind: 'svg', svgText: svgText.slice(0, 30000) };
   }
 
